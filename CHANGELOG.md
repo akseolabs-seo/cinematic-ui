@@ -1,5 +1,73 @@
 # Changelog
 
+## 2.11.0 — Non-Template SaaS App Craft & First-Principles Thinking (2026-11-29)
+
+App Mode moved beyond a single fixed ops-console layout by turning SaaS workspace design into an active first-principles invention process rather than a template or industry lookup table.
+
+- **Phase 0 First-Principles Workspace Thinking (`references/saas-archetypes.md`).** Before choosing a layout, agents derive the workspace from the operator's physical desk artifact, the true geometry of the core object, and the worst-minute cognitive bottleneck — explicitly rejecting the obvious SaaS template, comparing two genuinely different spatial structures, and inventing at least one domain-native visual instrument that cannot be assembled from stock UI-kit cards.
+- **5-Axis SaaS Design Space & Anti-Template Lock.** Replaced the hardcoded single dark/light palette and default `sidebar + chart + table` skeleton with a 5-axis design space (spatial shell, material temperament, primary information paradigm, bespoke micro-visuals, and App Anti-Template Lock). Explicitly banned industry-to-style auto-mapping and included three worked first-principles derivations (including two treasury workflows that yield completely different layouts).
+- **Precision Instrument Craft preserved (`references/app-mode.md`, `SKILL.md`).** Kept WCAG AA contrast, keyboard continuity, URL persistence, eight-state coverage, inline AI (no floating chatbot bubbles), and `app-screening.mjs` enforcement intact.
+
+## 2.10.0 — Creative Motion Engine, Framer Craft & Asset Pipeline (2026-11-29)
+
+Extended Cinematic UI 2.0 to elevate AI creative thinking, Framer-grade optical craft, Blender/Image Gen asset direction, live motion choreography, and modern SaaS tooling while trimming cognitive overhead.
+
+- **Lean Command Router & Scope Tiers (`SKILL.md`).** Compressed the entry point into a fast site/app/hybrid router with mandatory tool detection (`blender`, Codex/host Image Gen, Runware fallback, Playwright), `Quick / Standard / Flagship` tiers, a four-question design critique loop, and progressive disclosure.
+- **6-Axis Creative Engine & Framer Optical Craft (`references/creative-engine.md`, `references/framer-craft.md`).** Added a combinatorial creative engine (physical media premise, type–subject Z-depth occlusion, lighting as layout, 1-second poster rule, 1-beat tactile payoff, cinematic pacing), Anti-Template Lock, L0–L3 OKLCH surface elevation, specular hairlines, and five hero composition archetypes.
+- **Mandatory Live Motion Core & Motion Proof (`SKILL.md`, `kit/reel.js`, `kit/type-fx.js`).** Kept full Site Mode motion choreography mandatory for Standard and Flagship: opening type and depth, scroll as playhead, long holds against sharp `data-cut` edits, multi-trigger interaction physics, reduced-motion cuts, and live browser Motion Proof on the served URL.
+- **Blender Studio Rigs & Image Gen Art Direction (`references/art-department.md`, `scripts/blender-rigs/`, `scripts/blender-shoot.py`, `scripts/generate-image.mjs`).** Added the unified `asset-shot.json` contract, copy-safe negative space & seamless ground-bleed prompt formulas for Codex Image Gen, four procedural Blender studio rigs (`studio_cyclorama`, `obsidian_rim`, `editorial_daylight`, `cel_blueprint`) with camera orbit/dolly keyframes, Runware `--ref-image` / `--mask` support, and poster-first error-reporting wiring in `kit/sequence.js`, `kit/site-dom.html`, and `kit/site.html`.
+- **Precision SaaS Starter & Screening Fixes (`kit/app-shell.html`, `kit/app.js`, `scripts/app-screening.mjs`).** Rebuilt the app starter with light/dark OKLCH surfaces, interactive hover-crosshair charts with drill-down, composable filters, tabbed slide-over inspector, object-searching `Cmd+K` palette, and mobile task cards. Fixed `app-screening.mjs` WCAG large-text thresholds, added `1280×800` defaults, DOM state assertions, and nonzero strict/timeout exits.
+- **Anti-AI 2.0 (`references/ai-tells.md`, `scripts/tells-check.mjs`).** Added 2025–2026 tells (bento sprawl, fake metrics, dark low-contrast text, iconless card grids) plus "Anti-Slop Slop" over-correction traps. Upgraded `tells-check.mjs` with `--mode site|app`, `--mobile`, CSS readiness checks, and cluster-based `--strict` scoring.
+
+## 2.9.0 — The generated look, refused (2026-11-22)
+
+Owner feedback on shipped sites kept returning seven failures: results that were ordinary or plain; a design
+that did not say what trade the business was in; the same text-left, picture-right hero every time;
+generated images that looked AI or clashed with real photographs; a client's own brand, photographs,
+portraits and logo dropped; animation that lagged, or did not visibly run on the URL the user opened; layouts
+that broke on phones and folding screens. And one rule: a heading stands alone.
+
+- **A heading stands alone.** No label above a heading and no line below explaining it, in any language,
+  unless the user asks (an SEO brief, say). In `SKILL.md` (screenplay, rule 11, the lazy cut, "Working with the
+  user"), `production-design.md`, `storyboard.md` and `award-reel.md`, whose "Captions as texture" now says a
+  caption belongs to a picture or an instrument, never to a heading, and loses the eyebrow example. The kit's
+  `grade.html` and `site-dom.html` no longer model the tell.
+- New `references/ai-tells.md`: the generated look as a refusal list (the heading sandwich, type and copy, layout
+  and skeleton, colour and surface, motion, pictures), the replacement defaults that follow every ban (cream +
+  serif + terracotta; Space Grotesk, Geist, Instrument Serif), the nerve checks (thumbnail test, display extreme,
+  unequal sections, empty and dense, a cut and a hold) and the trade-mark test, with sources.
+- New `scripts/tells-check.mjs`: counts the symptoms of that list on a rendered page (`sandwich-above`,
+  `sandwich-below`, `numbered`, `centred`, `fonts`, `scale`, `uniform-sections`, `equal-cards`, `card-nesting`,
+  `gradient-text`, `purple-gradient`, `glass`, `glow`, `radius`, `gpu`, `hover-scale`, `fade-up`), with `--allow`,
+  `--json` and `--strict`.
+- `SKILL.md`: adaptation (an existing site or brand is inventoried and carried through, its look pushed rather
+  than replaced); the trade mark (the page names its trade with the logo covered; one treatment line for the
+  object from the business's own work); a concept the user gave for the hero or the lead is the brief; the lead
+  comes from the trade; one picture from many sources through one grade; the first frame is never the default
+  text-left hero; contrast of pace; folding-screen viewports, tells-check and the nerve pass at screening; motion
+  confirmed on the exact URL the user will open, and a phone-openable preview; director's rule 14, nerve; eight
+  new lazy-cut lines. The kit and references tables list the new files.
+- New `references/art-department.md`: the adaptation inventory, one picture from many sources, generated plates
+  (cheapest adequate model, one test image, sequential, no people or text unless asked) and the Blender workshop.
+  New `scripts/blender-shoot.py` (shots from a `shots.json` to stills or frame sequences) and
+  `scripts/pack-frames.mjs` (frames packed to web-sized sets); new `kit/sequence.js` (a frame-sequence player
+  scrubbed by `p`). Pre-rendered stills, sequences and clips are the default; a live stage only when the visitor
+  must move the object.
+- New `kit/ease.js`: named curves by job (`inShot`, `intoCut`, `outOfCut`, `settle`, `roll`, `fold`, `leave`…),
+  `registerEases(gsap)`, CSS strings and a deterministic spring. `editing-and-motion.md` gains "Curves by job",
+  "Contrast of pace" and the GPU budget (full-viewport `backdrop-filter`, blend modes and blur as the usual cause
+  of lag).
+- `looks.md`, `vfx-threejs.md`, `kit/README.md` and `scripts/generate-image.mjs` updated for the above; the
+  default route for AI image generation is Codex image generation (slow, a couple of minutes per image); the
+  Runware script is the fallback for people without Codex, and its own default model is now a cheap general
+  one instead of the previous default.
+- `scripts/screening.mjs`: two viewports, `fold-closed` (344×882) and `fold-open` (690×829), both touch and
+  device-scale 2; the default list is unchanged. New flag `text-overlap`: visible text blocks (≥ 12 px, opacity
+  above 0.1) of one scene that print over each other by more than a quarter of the smaller, neither inside the
+  other nor fixed chrome, reachable at the centre of the overlap with no opaque ground between; mid-cut and
+  mid-title frames are skipped. `screening.md` gains "The generated look", a nerve check, a one-picture grade
+  check, GPU, Firefox and phone checks, and the tells-check and trade-mark lines in the delivery report.
+
 ## 2.8.0 — App mode: dashboards, back offices, consoles
 
 Public release of Cinematic UI 2.0 — Director's Cut. Live demos: https://cinematicskill.com/gallery/

@@ -109,7 +109,7 @@ endings are listed above; choose.
 
 | Section | It is really a… | The lazy cut | Directed |
 |---|---|---|---|
-| Hero | Cold open | Headline, subhead, buttons, mock-up | One shot that starts the story; the headline is a line of dialogue |
+| Hero | Cold open | Headline, subhead, buttons, mock-up | One shot that starts the story, never the text-left, picture-right split; the headline is a line of dialogue |
 | Logo wall | Establishing the world | Grey logo row | A credits crawl; names etched on the set; a montage at speed |
 | Features | Set pieces | Three cards with icons | Each capability its own shot size and staging; the lead performs each one |
 | How it works | The plan | Numbered steps | A single take following the object through the process; or snap-cut inserts |
@@ -132,7 +132,7 @@ One row per scene. Write it as a table in `treatment.md`.
 |---|---|
 | **#, slug** | `3 · INT. LEDGER — NIGHT`. The slug names place and light; it becomes `data-scene` |
 | **Beat** | Which story beat this is, and what the audience should now believe |
-| **Copy** | The exact words on screen |
+| **Copy** | The exact words on screen. A heading stands alone: no label above it, no explainer line below it, unless the user asked |
 | **Shot** | Size + angle + lens: "ECU, eye level, 100 mm" |
 | **Camera** | The move, start → end: "lock-off", "push-in 9 → 4", "orbit 40° right", "crane up to reveal" |
 | **Blocking** | Who is in frame, where, and what they do: enters, marks, exits |

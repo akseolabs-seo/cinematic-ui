@@ -16,6 +16,8 @@ node <skill>/scripts/screening.mjs ./site --reduced         # the accessible cut
 node <skill>/scripts/screening.mjs ./site --act shots.mjs   # your own shots: control states, the audience's part
 node <skill>/scripts/copy-check.mjs copy.md ./site          # is every line of the supplied copy on the page? (also with JS off)
 node <skill>/scripts/screening.mjs ./site --frames 2 --viewports ultrawide,wide,tablet     # the rest of the range, before delivery
+node <skill>/scripts/screening.mjs ./site --viewports fold-closed,fold-open    # folding phones, 344×882 and 690×829: required before delivery when the audience is on phones
+node <skill>/scripts/tells-check.mjs ./site                   # the generated look (below)
 node <skill>/scripts/screening.mjs ./site --tabs 120          # tab further than the first 60 stops (--tabs 0 skips the walk)
 ```
 
@@ -44,6 +46,7 @@ The script's flags are mechanical, and each means something:
 | `cut-text` | Small text sliced by the top or bottom of a pinned frame at this viewport: the composition does not fit the short frame. Scale it, drop something, or unpin the scene |
 | `webgl` | The stage did not start; frames show the fallback |
 | `chrome-over-text` | In a frame, fixed or sticky chrome (header, slate, rail, status slip, chip, pill — not a scene frame, not decorative, under 40 % of the viewport) is on top of page text. *No ground*: the chrome's own text or controls sit on page text. *Pinned frame*: a grounded bar covers text that cannot scroll out from under it. *Never scrolls clear*: a top bar at scroll 0 or a bottom bar at the end of the page covers text. Give the chrome a ground, pad the frame by the chrome's height (`production-design.md`, the interface). Text scrolling under a grounded header in a flow document is not flagged. Mid-cut and mid-title frames are skipped |
+| `text-overlap` | Two visible text blocks (≥ 12 px) of one scene print over each other by more than a quarter of the smaller, neither inside the other and neither fixed chrome. Usually a re-block that never happened at this width: a caption on a headline, an overlay on a map. Covered, clipped and mid-cut / mid-title frames are skipped; a deliberate type-over-type layer needs a look, not a fix |
 | `focus-hidden` | Tabbing the first `--tabs` stops (60), a focused element is invisible, off screen, has its ring clipped by an ancestor's `overflow` or `inset()` clip-path (edges at the viewport edge do not count), is ≥ 25 % under fixed chrome, or is covered at its centre. Each stop is looked at again after 0.9 s, so a fade still settling is not flagged. Fix with `scroll-padding` / `scroll-margin`, room for the ring inside clipped boxes, chrome that steps aside while a field has focus. A transparent native input over a drawn control is treated as a proxy and passed. The walk drops the simulated phone bar, which the browser's own scroll-into-view cannot see |
 
 No flags means nothing is mechanically broken. It does not mean the film is good.
@@ -64,6 +67,19 @@ Look in this order. Write notes as you go; each note names a scene and a fix.
 - **The first frame and the last.** Would the first stop a scroll? Does the last answer it?
 - **Hero-only quality.** Is the bottom half of the sheet as designed as the top row? This is the most
   common failure: a directed opening and a template underneath.
+- **Nerve.** Shrink the sheet to a thumbnail: does one thing dominate each cell? Does a frame commit to
+  an extreme (scale, crop, silence)? Section lengths differ by at least 2×; one frame nearly empty, one
+  dense; a hard cut and a long hold. "Clean" that reads as plain is a reshoot.
+
+### 1b. The generated look
+
+Run `tells-check.mjs` and read `references/ai-tells.md`. One flag may be a choice; a cluster is the
+fingerprint. `sandwich-*`, `numbered`: labels above headings or explainer lines below. Delete them.
+`fonts`, `purple-gradient`, `gradient-text`, `radius`, `centred`, `equal-cards`, `card-nesting`,
+`uniform-sections`, `scale`: a default nobody cast; recast from the film. `glass`, `glow`, `gpu`: also a
+cost in frames; pre-render. `fade-up`, `hover-scale`: one reveal recipe; cut it. A kept label needs the
+user's request on record (`--allow` only then). Also: could a stranger name the trade from the first
+frame with the logo covered, in three seconds?
 
 ### 2. Each frame (the freeze-frame test)
 
@@ -128,6 +144,9 @@ the spec a page's `grade.js` publishes). It flags:
 - `grade-white`: whites clipped, or dull under the film's white
 - `grade-saturation`: the frame's chroma sits outside the grade's range
 - `grade-outlier`: one or two scenes off the grade while the rest holds it. That is fine when deliberate (a paper card in a dark film, the regrade at the turn), but say so in the GRADE block's ARC line
+
+**One picture.** Lay generated and real pictures side by side: same blacks, grain and light? A generated
+plate brighter, smoother or more saturated than the photographs beside it is regraded or regenerated.
 
 Re-grade a flagged scene, or write in the treatment why it departs (a deliberate regrade at the turn). The
 usual failures are a grade that stops at the hero, chrome and forms left in default greys, and a reduced-motion
@@ -215,6 +234,10 @@ share of total scroll spent in pinned holds. If the client supplied the copy, ru
   headline, not a canvas.
 - Largest costs: Three.js itself (the minified core is roughly 200 kB compressed, plus the addons you
   import), fonts (CJK especially), any HDR or model. Nothing else should be heavy. Load the minified build.
+- GPU-heavy layers (full-screen `backdrop-filter`, blend modes, large blur, stacked glows) are the usual
+  cause of lag; `tells-check` counts them as `gpu`. Check in Firefox and on a mid-range phone.
+- Motion is confirmed running on the exact URL the user will open, and the preview is reachable from a phone
+  on the same network when the environment allows.
 - Smooth scrolling on a mid-range laptop and a recent phone. The kit steps quality down automatically;
   check `stage.quality.tier` to see whether it had to, and simplify if it did.
 - No layout shift when the reel starts or fonts load.
@@ -229,8 +252,10 @@ Medium:    <what the picture is made of, and why>
 Idea:      <controlling idea, one line>
 Mechanisms: 1 … 2 … 3 …            (each with the scene where it shows)
 Built:     <n> scenes, <structure>; lead: <what>, arc: <states>
-Screened:  desktop 1440, mobile 390, reduced motion — contact sheets at <path>
+Screened:  desktop 1440, mobile 390, fold-closed / fold-open, reduced motion — contact sheets at <path>
            reshoot passes: <n>; what changed
+Tells:     tells-check result and how each flag was answered; heading labels kept at the user's request
+Trade mark: what a stranger names in the first frame in three seconds, logo covered
 Not verified: <real-device smoothness, Safari / Firefox, screen reader, …>
 Assets:    <supplied / library (CREDITS.md) / generated (tool, count, cost) / procedural>; open asset call: <what is still needed from the user>
 Stand-ins: <placeholder copy, imagery, audio, numbers that need the real thing>

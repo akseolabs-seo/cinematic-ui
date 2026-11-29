@@ -12,7 +12,8 @@
 //                                        { palette, ground, ink, accent, black, white, saturation:[min,max] }); without it the
 //                                        page's own window.__grade.spec is used if present; with neither, no grade check runs
 //
-// Every frame is also checked for fixed or sticky chrome landing on page text (chrome-over-text).
+// Every frame is also checked for fixed or sticky chrome landing on page text (chrome-over-text), and for text
+// blocks printed on top of each other (text-overlap). Folding phones: --viewports fold-closed,fold-open.
 // Pages built on the kit expose window.__reel and are shot scene by scene at exact, repeatable playhead
 // positions. Any other page is shot at evenly spaced scroll positions.
 import fs from 'node:fs';
@@ -84,6 +85,8 @@ const VIEWPORTS = {
   mobile: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, cols: 8, thumb: 220 },
   'mobile-small': { viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, cols: 8, thumb: 220 },
   landscape: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, cols: 4, thumb: 480 },   // a phone on its side
+  'fold-closed': { viewport: { width: 344, height: 882 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, cols: 8, thumb: 220 }, // a folding phone's cover screen: narrower and taller than any phone
+  'fold-open': { viewport: { width: 690, height: 829 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, cols: 6, thumb: 300 },   // the same phone unfolded: a near-square tablet
 };
 
 // In-page probes, installed on every navigation. Chrome = a fixed or sticky element that is not a scene frame,
@@ -172,6 +175,37 @@ function screenHelpers() {
         }
       }
       return [...found.values()].slice(0, 12);
+    },
+    // Text printed on text: visible lines (>= 12 px, opacity > 0.1) of two elements, neither inside the other, whose glyph
+    // cores (0.6 em tall, so tight display leading does not count) intersect by over a quarter of the smaller, in the same scene,
+    // both reachable at the centre of the overlap with no opaque ground between them (clipped, pointer-ignoring or covered text is not counted). Chrome text is chrome-over-text's business.
+    overlap() {
+      const C = chromeEls(), L = [];
+      for (const l of lines(document.body, (el) => hidden(el) || !vis(el) || opacityOf(el) <= 0.1 || C.some((c) => c.contains(el)))) {
+        const cs = getComputedStyle(l.el), fs = parseFloat(cs.fontSize);
+        if (!(fs >= 12) || (alphaOf(cs.color) < 0.1 && !(parseFloat(cs.webkitTextStrokeWidth) > 0))) continue;
+        const h = Math.min(l.r.height, fs * 0.6), cy = (l.r.top + l.r.bottom) / 2;
+        L.push({ el: l.el, t: l.t, x0: l.r.left, x1: l.r.right, y0: cy - h / 2, y1: cy + h / 2 });
+        if (L.length >= 500) break;
+      }
+      const found = new Map();
+      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+        const a = L[i], b = L[j];
+        if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+        const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+        if (w <= 2 || h <= 2 || w * h < 0.25 * Math.min((a.x1 - a.x0) * (a.y1 - a.y0), (b.x1 - b.x0) * (b.y1 - b.y0))) continue;
+        const x = Math.max(a.x0, b.x0) + w / 2, y = Math.max(a.y0, b.y0) + h / 2;
+        if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+        if (a.el.closest('[data-scene]') !== b.el.closest('[data-scene]')) continue;  // another scene's layer, not on screen together
+        const st = document.elementsFromPoint(x, y), ia = st.findIndex((e) => a.el.contains(e)), ib = st.findIndex((e) => b.el.contains(e));
+        if (ia < 0 || ib < 0) continue;                                              // clipped away, or ignores the pointer: not counted
+        const under = ia > ib ? a.el : b.el;
+        if (st.slice(0, Math.max(ia, ib)).some((e) => !e.contains(under) && ground(e))) continue; // an opaque ground hides the lower text: covered, not overprinted
+        const key = a.t.slice(0, 20) + '|' + b.t.slice(0, 20);
+        if (!found.has(key)) found.set(key, { a: a.t.slice(0, 28), b: b.t.slice(0, 28), ea: name(a.el), eb: name(b.el) });
+        if (found.size >= 6) return [...found.values()];
+      }
+      return [...found.values()];
     },
     // Where keyboard focus is and whether it can be seen: invisible, off screen, ring clipped by an ancestor's
     // overflow or inset() clip-path, under fixed chrome, or covered at its centre (other clip-paths, overlays).
@@ -305,7 +339,9 @@ try {
       }, meta.scene) : [];
       // Fixed chrome on page text (mid-cut and mid-title frames are transitional: skipped).
       const chrome = meta.cut || meta.scene === '(intro)' ? [] : await page.evaluate((o) => window.__screen?.chrome(o) ?? [], { pinned: !!info.reel && !args.reduced }).catch(() => []);
-      shots.push({ file, label, ...meta, cutText: cut, chromeOverText: chrome });
+      // Text printed on text (mid-cut and mid-title frames skipped, as above).
+      const overlap = meta.cut || meta.scene === '(intro)' ? [] : await page.evaluate(() => window.__screen?.overlap() ?? []).catch(() => []);
+      shots.push({ file, label, ...meta, cutText: cut, chromeOverText: chrome, textOverlap: overlap });
     };
 
     async function focusWalk() { // Tab through the page; every stop must be visible and not under chrome
@@ -489,6 +525,15 @@ try {
     }
     [...covered.values()].slice(0, 8).forEach((c) => issues.push({ kind: 'chrome-over-text', text: `${c.frames.slice(0, 3).join(', ')}${c.frames.length > 3 ? ` (+${c.frames.length - 3})` : ''}: ${c.chrome} ${c.why} — "${c.text}". Give the chrome a ground, or keep clearance under it.` }));
     if (covered.size > 8) issues.push({ kind: 'chrome-over-text', text: `…and ${covered.size - 8} more chrome / text pairs (report.json → frames[].chromeOverText)` });
+
+    const overlapped = new Map(); // one line per pair of texts, with the frames it happens in
+    for (const s of shots) for (const o of s.textOverlap || []) {
+      const key = `${o.a}|${o.b}`;
+      if (!overlapped.has(key)) overlapped.set(key, { ...o, frames: [] });
+      overlapped.get(key).frames.push(s.label);
+    }
+    [...overlapped.values()].slice(0, 8).forEach((o) => issues.push({ kind: 'text-overlap', text: `${o.frames.slice(0, 3).join(', ')}${o.frames.length > 3 ? ` (+${o.frames.length - 3})` : ''} @ ${name}: "${o.a}" (${o.ea}) over "${o.b}" (${o.eb}). Re-block for this viewport, or give one of them its own space.` }));
+    if (overlapped.size > 8) issues.push({ kind: 'text-overlap', text: `…and ${overlapped.size - 8} more overlapping pairs (report.json → frames[].textOverlap)` });
 
     const measured = {};
     for (const s of shots) if (s.changeFromPrevious !== undefined) measured[s.scene] = +((measured[s.scene] || 0) + s.changeFromPrevious).toFixed(1);

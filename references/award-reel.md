@@ -80,7 +80,7 @@ light): darkness is not what makes these cinematic.
 - **Two roles that never swap jobs:** display + text, display + mono, serif + grotesk, lettering + caption.
   A third family appears only as a costume (Renaissance's swash serif).
 - **One switch device per brand:** a serif word inside a grotesk line (Lando), a script word crossing
-  condensed didone caps (ERA), big/small word pairs (Why Zero), bracketed mono labels (Lama, Heron),
+  condensed didone caps (ERA), big/small word pairs (Why Zero), bracketed mono captions on images and instruments (Lama, Heron),
   italic for "selected" (Belgrade). Exactly one, used everywhere.
 - **Display size sits at an extreme.** Huge — 11–14 vw, up to a single word 94 % of the frame (Oryzo,
   Zentry, ERA, Belgrade) — or deliberately small, 2.4–4 vw, when the image carries the scale (Heron,
@@ -101,10 +101,11 @@ A sound toggle appears wherever there is sound, off by default.
 
 ### 8. Captions as texture
 Small precise metadata makes a frame read as an archive or a drawing set rather than a template: place and
-year under photographs ("BARCELONA, 2024"), coordinates and indices in mono ("[831,0]", "[01]"),
-"PORTFOLIO_CO_01 / TEMP 35.53" on a leader line, "( + )" toggles, "✦✦✦ LABEL ✦✦✦" eyebrows. They must be
-true to the product and in the world's voice — a drafting sheet's labels on an architecture tool, ticket
-stubs on a film foundation.
+year under photographs ("BARCELONA, 2024"), coordinates on a plan ("[831,0]"), a live value on a rail,
+"PORTFOLIO_CO_01 / TEMP 35.53" on a leader line, "( + )" toggles. A caption is information that belongs to a
+picture or an instrument, true to the product and in the world's voice — a drafting sheet's labels on an
+architecture tool, ticket stubs on a film foundation. It is never a label stacked above a heading and never
+a habit on every section (`references/ai-tells.md`, the heading sandwich).
 
 ### 9. Type and image share depth
 The lead passes in front of a word, the word sits between two planes: Oryzo's coaster crosses a headline
@@ -197,7 +198,7 @@ Award sites are easy to imitate badly. The imitation keeps the surface and loses
 - A preloader with a percentage counter and a logo, unrelated to the first shot
 - Giant type at 12 vw on every section, so nothing is large
 - A lime or orange accent on every button, link and heading — an accent with no meaning
-- Mono labels and "[01]" brackets sprinkled on a product that is not about precision
+- Mono labels and "[01]" brackets sprinkled on a product that is not about precision, or stacked above headings
 - A custom cursor blob, magnetic buttons and a marquee, because winners "have them"
 - A themed hero followed by stock cards: the world never reaches the chrome
 - Clip-path wipes between every section regardless of what the sections are

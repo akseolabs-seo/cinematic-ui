@@ -28,7 +28,7 @@ shot becomes the next, and how every moving thing behaves. Built on `kit/reel.js
 reel.scene('arrival', ({ enter, main, exit, q, frame }) => {
   main.fromTo(rig, { x: 2.6, z: 10, fov: 24 }, { x: 1.2, z: 6.2, fov: 24, ease: 'power1.inOut' }, 0);   // the camera move
   main.from(q('.line > span'), { yPercent: 110, duration: 0.2, stagger: 0.04, ease: 'power3.out' }, 0.1); // type arrives
-  main.to(q('.kicker'), { opacity: 0, duration: 0.1 }, 0.85);                                             // and clears before the cut
+  main.to(q('.caption'), { opacity: 0, duration: 0.1 }, 0.85);                                            // and the caption clears before the cut
 });
 ```
 
@@ -110,9 +110,15 @@ different trick at every boundary is a showreel. An unconsidered push everywhere
 - **Snap sparingly.** CSS scroll-snap or Lenis snap suits a film of discrete cards; it fights a film of
   continuous camera moves.
 
+**Contrast of pace.** Scene lengths differ by at least 2×. A film has at least one hard cut and one long
+hold, one near-empty frame and one dense one. If every scene has the same length, the same entrance and
+the same cut, the film has no rhythm however good the frames are. A static object placed in a frame with
+no action is an extra: the lead performs the product's verb or leaves.
+
 ## Easing is acting
 
-How something moves says what it is. Choose per character, then stay consistent.
+How something moves says what it is. Two layers: the *character* (what the thing is like) and the *curve
+by job* (what this move is doing). Choose the character once; choose the curve per move.
 
 | Character | Ease | Duration (time-based) |
 |---|---|---|
@@ -126,6 +132,50 @@ How something moves says what it is. Choose per character, then stay consistent.
 
 - **Scrubbed tweens** default to `ease: 'none'` in the kit: scroll already has the visitor's own easing.
   Add an ease to a scrubbed camera move only to shape where the movement concentrates.
+
+### Curves by job
+
+`kit/ease.js`: `registerEases(gsap)` once, then `ease: 'intoCut'`; `EASE_CSS.intoCut` for CSS transitions.
+
+| Job (`ease`) | Curve | Duration | For |
+|---|---|---|---|
+| Move inside a shot (`inShot`) | 0.65, 0, 0.1, 1 | 1.4–2.7 s | Push-in, pan, drift: peaks near 40 %, long soft tail |
+| Into a cut (`intoCut`) | 0.8, 0, 0.1, 1 | 0.4–0.9 s | The half of a move that ends in a cut: accelerates into it |
+| Out of a cut (`outOfCut`) | 0.05, 0.85, 0.3, 1 | 0.6–0.8 s; 1.6 s for a big pull-back | The half after: arrives at speed, then settles |
+| Travel (`travel`) | 0.45, 0, 0.1, 1 | 1.0–1.4 s | One object crossing the frame; a push-in |
+| Arrival (`arrive`) | 0.25, 0.8, 0.25, 1 | 0.8–1.1 s | Comes from nowhere already moving; no bounce |
+| UI settle (`settle`) | 0.22, 1, 0.36, 1 | 0.25–0.6 s | Toggles, highlights, widths, menus |
+| Rolling text (`roll`) | 0.32, 0.72, 0, 1 | ~0.42 s | Old out, new in, same curve |
+| Fold (`fold`) | 0.4, 0, 0.2, 1 | ~0.45 s | Height, drawers; carries the neighbours |
+| Exit (`leave`) | 0.4, 0, 1, 1 | ~0.24 s | Ease-in, shorter than the entrance |
+
+The cut pair is the designed cut in two halves. It applies to cuts that **play** (click-driven films,
+entry-played beats, page transitions, the intro) and to shaping where movement concentrates inside a
+scrubbed clip. A scrubbed clip otherwise stays `'none'`: the visitor's hand is its ease.
+`spring({ zeta, omega, duration })` is for a local accent only: grow 0.7 / 15 / 0.5 s, settle without
+overshoot 0.98 / 19 / 0.38 s.
+
+**Duration by job.** 120–180 ms press feedback · 200–300 ms small state change · 350–500 ms text and
+overlays · 600–1100 ms arrivals · 1.2–1.4 s numbers that accumulate. One easing and one duration
+everywhere flattens the hierarchy.
+
+**Stagger.** 40–80 ms within a group; 80–120 ms between tiles; ~45 ms per character or digit, digits
+rolling last-digit-first with unchanged digits still; exits in reverse order ~70 ms apart, all done within
+0.5 s. Dependent changes start in causal order on one curve (0 / 100 / 220 / 420 ms of a 900 ms move):
+everything starting together is the flat version.
+
+**Rules of the small moves.**
+- Enter slower and softer than exit.
+- Content arrives after its container, once the container is about a third open.
+- Solid things arrive by moving, not by fading through transparency.
+- The arrival recipe (14–18 px translate with opacity, 0.8–1.1 s) is a ceiling on distance, not the
+  page-wide default this skill refuses.
+- Text moves by transform on a layer it keeps, never by margin or top. Small rolling text takes no blur; a
+  2–3 px blur belongs only to a word-level reveal.
+- Pre-lay text in its final position so nothing reflows.
+- Interrupted motion retargets from where it is, and stays mounted until its exit ends.
+- A held result stops: no pulse, no recount.
+- A quiet frame is what lets one moving thing read. One lead per composition.
 - **Nothing bounces by default.** Overshoot is a personality; most products do not have that one.
 - **Follow-through and overlap.** Parts of one object do not stop together: the body arrives, then the
   cap, then the label settles. Offsets of 40–120 ms sell weight.
@@ -281,7 +331,14 @@ blank.
 - `overflow: clip`, not `hidden`, on anything that contains a sticky frame.
 - Images: sized, `loading="lazy"` below the first scene, modern formats; fonts preloaded for the
   first frame.
-- Measure on a real mid-range phone before believing it is smooth.
+- **The GPU budget.** Lag is usually not the animation: it is full-viewport `backdrop-filter`,
+  `mix-blend-mode` and large blurred glow layers. Keep them under about one and a half viewports of area
+  on screen at once, and none animated. Bake glow and blur into an image or a pre-rendered clip.
+  `node scripts/tells-check.mjs` reports this as its `gpu` flag.
+- Frame rate on a fast machine proves nothing: measure on a real mid-range phone and in Firefox before
+  believing it is smooth.
+- Confirm the motion runs on the exact URL the user will open. A preview whose timeline never starts
+  looks like "no animation".
 
 ## Without the kit
 

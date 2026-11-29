@@ -5,11 +5,11 @@
 //   const app = createApp({ root: '#view', routes: { '/': overview, '/items': items, '/items/:id': items } });
 //
 // Views are (ctx) => HTMLElement | string | Promise<…>. ctx = { params, query, state, now, seed, navigate, setQuery,
-// refresh, onMount }. Filters, sort and selection live in the URL query. Reserved query keys:
+// refresh, onMount, onUpdate }. Filters, sort and selection live in the URL query. Reserved query keys:
 //   ?state=default|loading|empty|filtered|done|error|denied|huge   a screening state; views read ctx.state and render it
 //   ?now=2026-10-22T13:12:00Z   freezes the clock (appNow() and ctx.now)       ?seed=7   seeds the data
 //   ?still=1                    sets <html data-still> so CSS can kill transitions for screening
-// now / seed / still are read once and carried across navigation; state is not.
+// now / seed / still are carried across navigation; state is not.
 //
 // Hooks for your CSS (the rig styles nothing): .app-palette .app-sheet (native <dialog>), .app-toasts .app-toast,
 // .app-kbd (hint wrapper), [data-current] and [aria-selected] on list rows.
@@ -46,13 +46,22 @@ function match(table, path) {
   const segs = path.split('/').filter(Boolean);
   for (const r of table) {
     if (r.segs.length !== segs.length) continue;
+    if (r.segs.some((s, i) => s[0] !== ':' && s !== segs[i])) continue;
     const params = {};
-    if (r.segs.every((s, i) => (s[0] === ':' ? ((params[s.slice(1)] = decodeURIComponent(segs[i])), true) : s === segs[i]))) return { view: r.view, params };
+    try {
+      r.segs.forEach((s, i) => { if (s[0] === ':') params[s.slice(1)] = decodeURIComponent(segs[i]); });
+    } catch (err) {
+      if (err instanceof URIError) return null;                       // malformed links take the normal not-found path
+      throw err;
+    }
+    return { view: r.view, params };
   }
   return null;
 }
-function readHash() {
-  const h = location.hash.replace(/^#/, ''), i = h.indexOf('?');
+const equalQuery = (a, b) => Object.keys(a).length === Object.keys(b).length
+  && Object.keys(a).every((k) => Object.hasOwn(b, k) && a[k] === b[k]);
+function readHash(hash = location.hash) {
+  const h = hash.replace(/^#/, ''), i = h.indexOf('?');
   const path = '/' + (i < 0 ? h : h.slice(0, i)).replace(/^\/+|\/+$/g, '');
   return { path, query: Object.fromEntries(new URLSearchParams(i < 0 ? '' : h.slice(i + 1))) };
 }
@@ -69,6 +78,8 @@ const toHash = (path, query = {}) => {
  *   ready      a promise for the current render (re-armed on every navigation)      whenIdle()  resolves when no render is pending
  *   route      { path, params, query }      setState(s)  swap ?state= in place      go('#/items')  navigate and wait for the render
  * A view's ctx.onMount((root) => cleanup?) runs after the view is in the DOM; bind keys and drawers there and return the unbind.
+ * A mounted view can opt into ctx.onUpdate((nextCtx) => void) for path changes within the same view with the
+ * same query (for example opening a record peek). Update only the affected nodes. Query changes and refresh still render.
  * Moving between routes that share one view function (list ↔ list with a peek open) keeps scroll and focus; any other
  * path change scrolls to top and focuses the new view's first h1. Focus survives a re-render: it returns to the same
  * [data-focus-key], [data-row][data-id], #id or [name].
@@ -79,8 +90,9 @@ export function createApp({ root, routes, notFound } = {}) {
   toasts(true);                                                                     // the live region must exist before the first toast
   const table = compile(routes), base = document.title;
   const globals = { seed: 1 };
-  let cur = { path: null, params: {}, query: {}, view: null }, last = null, token = 0, first = true;
-  let ready = Promise.resolve(), cleanups = [], lastHash = null;
+  const search = Object.fromEntries(new URLSearchParams(location.search));
+  let cur = { path: null, params: {}, query: {}, view: null }, token = 0, generation = 0, first = true;
+  let ready = Promise.resolve(), cleanups = [], lastHash = null, update = null;
 
   function syncGlobals(q) {
     if (q.now) { const d = new Date(q.now); if (!isNaN(d)) freezeNow(d); }
@@ -103,29 +115,56 @@ export function createApp({ root, routes, notFound } = {}) {
   }
   const failure = (err) => el('div', { role: 'alert' }, el('h1', {}, 'Something broke'), el('pre', {}, String(err?.stack || err)));
   const missing = (ctx) => el('div', {}, el('h1', {}, 'Not found'), el('p', {}, `No page at ${ctx.route.path}.`), el('a', { href: '#/' }, 'Back to the start'));
+  function clean() {
+    update = null;
+    cleanups.splice(0).forEach((fn) => { try { fn(); } catch (err) { console.error(err); } });
+  }
 
   async function render() {
     const my = ++token;
     let done; ready = new Promise((r) => (done = r));
     lastHash = location.hash;
     const { path, query } = readHash();
-    syncGlobals({ ...Object.fromEntries(new URLSearchParams(location.search)), ...query });
+    syncGlobals({ ...search, ...query });
     const m = match(table, path), view = m ? m.view : (notFound || missing);
-    const same = !first && (path === cur.path || view === cur.view);              // only the query (or a peek) changed
-    const fk = first ? null : focusKey();                                         // before anything is torn down
-    cleanups.splice(0).forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+    const same = !first && (path === cur.path || view === cur.view);
+    const patch = update && view === cur.view && path !== cur.path && equalQuery(query, cur.query) ? update : null;
+    const fk = first || patch ? null : focusKey();
+    const scroll = same && !patch ? [scrollX, scrollY, root.scrollLeft, root.scrollTop] : null;
+    if (!patch) { clean(); generation++; }
     cur = { path, params: m?.params || {}, query, view };
     const mounts = [], live = () => my === token;
-    const state = STATES.includes(query.state) ? query.state : 'default';
+    let nextUpdate = null;
+    const ownGeneration = generation;
+    const requestedState = query.state ?? search.state;
+    const state = STATES.includes(requestedState) ? requestedState : 'default';
     const ctx = {
       params: cur.params, query: { ...query }, state, now: appNow(), seed: globals.seed, route: { path, params: cur.params, query: { ...query } },
       navigate: (p, q) => navigate(p, q),
-      setQuery: (patch, o) => (live() ? setQuery(patch, o) : ready),
-      refresh: () => render(),
+      setQuery: (patch, o) => (ownGeneration === generation ? setQuery(patch, o) : ready),
+      refresh: () => (ownGeneration === generation ? render() : ready),
       onMount: (fn) => mounts.push(fn),
+      onUpdate: (fn) => { nextUpdate = fn; },
     };
     let out;
-    try { out = await view(ctx); } catch (err) { console.error(err); out = failure(err); }
+    try {
+      if (patch) {
+        patch(ctx);
+        await frame();
+        done();
+        return;
+      }
+      out = await view(ctx);
+    } catch (err) {
+      console.error(err);
+      if (live()) {
+        clean();
+        if (patch) generation++;
+      }
+      mounts.length = 0;
+      nextUpdate = null;
+      out = failure(err);
+    }
     if (!live()) { done(); return; }                                              // a newer render took over
     if (typeof out === 'string') root.innerHTML = out; else if (out != null) root.replaceChildren(out); else root.replaceChildren();
     if (!first && !same) { scrollTo(0, 0); root.scrollTop = 0; }
@@ -136,6 +175,13 @@ export function createApp({ root, routes, notFound } = {}) {
       else if (!same) { const t = h1 || root; if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); }
     }
     for (const fn of mounts) { try { const c = fn(root); if (typeof c === 'function') cleanups.push(c); } catch (e) { console.error(e); } }
+    if (live()) update = nextUpdate;
+    if (scroll) {
+      const [x, y, left, top] = scroll;
+      scrollTo(x, y);
+      root.scrollLeft = left;
+      root.scrollTop = top;
+    }
     first = false;
     await frame();
     done();
@@ -158,13 +204,13 @@ export function createApp({ root, routes, notFound } = {}) {
   /** setQuery({ status: 'paid', page: '' }) merges into the URL query and drops empty keys. { replace: true } rewrites history; { render: false } only updates the URL. */
   function setQuery(patch, { replace = false, render: doRender = true } = {}) {
     const q = { ...cur.query, ...patch };
-    for (const k of Object.keys(q)) if (q[k] === '' || q[k] == null) delete q[k];
-    if (!doRender) cur.query = q;                                               // URL-only update: keep the router's copy in step
-    return write(toHash(cur.path || '/', q), { replace, render: doRender });
+    const hash = toHash(cur.path || '/', q);
+    if (!doRender) cur.query = readHash(hash).query;                            // keep the same string values a hash round-trip returns
+    return write(hash, { replace, render: doRender });
   }
   const whenIdle = async () => { let p; do { p = ready; await p; } while (p !== ready); };
   const go = (h) => { h = String(h).startsWith('#') ? h : '#' + h; return write(h); };
-  const setState = (s) => setQuery({ state: s === 'default' ? '' : s }, { replace: true });
+  const setState = (s) => setQuery({ state: s === 'default' && !search.state ? '' : s }, { replace: true });
 
   const onHash = () => {
     if (location.hash === lastHash) return;
@@ -176,7 +222,7 @@ export function createApp({ root, routes, notFound } = {}) {
     navigate, setQuery, go, setState, whenIdle, refresh: () => render(),
     get ready() { return ready; },
     get route() { return { path: cur.path, params: cur.params, query: { ...cur.query } }; },
-    destroy() { removeEventListener('hashchange', onHash); cleanups.splice(0).forEach((f) => f()); if (window.__app === api) delete window.__app; },
+    destroy() { removeEventListener('hashchange', onHash); token++; generation++; clean(); if (window.__app === api) delete window.__app; },
   };
   window.__app = api;
   render();
@@ -307,6 +353,7 @@ export function kbdHints(root = document) {
  * Rows are [data-row][data-id]. Roving tabindex; j/k (anywhere) and ↑/↓/Home/End (inside the list) move; Enter opens;
  * x or Space toggles; Shift+x / Shift+click selects a range; mod+a selects all visible; Escape clears. Keeps
  * aria-selected and data-current on the rows, and a [data-select] checkbox in a row in step with the selection.
+ * selectAll(false) deselects only visible rows, while clear() also clears selections outside the current page.
  */
 export function listNav(container, { rows = '[data-row]', onOpen, onSelect, multi = true, selection = [], clickOpens = true } = {}) {
   const sel = new Set(selection.map(String));
@@ -314,7 +361,8 @@ export function listNav(container, { rows = '[data-row]', onOpen, onSelect, mult
   const all = () => $$(rows, container), shown = () => all().filter((r) => !r.hidden && r.checkVisibility?.() !== false);
   const idOf = (r) => r.dataset.id, curRow = () => all().find((r) => r.hasAttribute('data-current')) || null;
   const paint = () => {
-    const rs = all(), c = curRow() || rs[0];
+    const rs = all(), c = curRow() || shown()[0];
+    c?.setAttribute('data-current', 'true');
     for (const r of rs) {
       r.tabIndex = r === c ? 0 : -1;
       const on = sel.has(idOf(r));
@@ -345,7 +393,12 @@ export function listNav(container, { rows = '[data-row]', onOpen, onSelect, mult
     for (const r of rs.slice(Math.min(a, b), Math.max(a, b) + 1)) sel.add(idOf(r));
     emit();
   }
-  const selectAll = () => { for (const r of shown()) sel.add(idOf(r)); emit(); };
+  const selectAll = (on = true) => {
+    for (const r of shown()) {
+      if (on) sel.add(idOf(r)); else sel.delete(idOf(r));
+    }
+    emit();
+  };
   const clear = () => { sel.clear(); emit(); };
   const un = keys.register([
     { combo: 'j', label: 'Next row', group: 'List' }, { combo: 'k', label: 'Previous row', group: 'List' },
@@ -359,7 +412,7 @@ export function listNav(container, { rows = '[data-row]', onOpen, onSelect, mult
     const t = e.target;
     if (typing(t)) return;
     const inside = container.contains(t), row = inside ? t.closest(rows) : null;
-    if (modalOpen() && !inside) return;
+    if (!inside && (modalOpen() || t.closest?.('[role="dialog"]'))) return;
     const mod = e.ctrlKey || e.metaKey, k = e.key, plain = !mod && !e.altKey;
     let used = true;
     if (plain && (k === 'j' || k === 'k')) move((rs, i) => (i < 0 ? 0 : i + (k === 'j' ? 1 : -1)));
@@ -474,32 +527,53 @@ function fuzzy(q, s) {                                                          
   return score - s.length * 0.01 + (s.startsWith(q) ? 10 : 0);
 }
 /**
- * palette(commands, { hotkey }) → { open, close, add }
- * commands: [{ label, run, keywords?, key?, group? }]. A native modal <dialog class="app-palette">: input + listbox,
- * subsequence match on label and keywords, ↑/↓, Enter runs, Escape closes. Instant. `key` is shown as a hint.
+ * palette(commands, { hotkey, providers }) → { open, close, add, destroy }
+ * Commands have { label, run, keywords?, key?, detail? }. Providers receive (query, { signal }) and return
+ * already-ranked records (or a promise for them) with the same fields and optional actions: [{ label, run }].
+ * ↑/↓ selects, Enter runs, Alt+Enter reveals a record's actions, and Escape backs out before closing.
  */
-export function palette(commands = [], { hotkey = 'mod+k' } = {}) {
+export function palette(commands = [], { hotkey = 'mod+k', providers = [] } = {}) {
   const cmds = [...commands];
-  let dlg, input, list, status, active = 0, shown = [];
+  let dlg, input, list, status, actionButton, active = 0, shown = [];
+  let controller, records = [], pending = 0, errors = 0, actionFor = null, moved = false;
   const build = () => {
     const lid = uid('pal-list');
-    input = el('input', { type: 'text', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': lid, 'aria-autocomplete': 'list', 'aria-label': 'Command', placeholder: 'Type a command', autocomplete: 'off', spellcheck: 'false' });
-    list = el('ul', { id: lid, role: 'listbox', 'aria-label': 'Commands' });
+    const prompt = providers.length ? 'Search records or type a command' : 'Type a command';
+    input = el('input', { type: 'text', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': lid, 'aria-autocomplete': 'list', 'aria-label': prompt, placeholder: prompt, autocomplete: 'off', spellcheck: 'false' });
+    list = el('ul', { id: lid, role: 'listbox', 'aria-label': 'Search results' });
     status = el('p', { role: 'status' });
-    dlg = el('dialog', { class: 'app-palette', 'aria-label': 'Command palette' }, input, list, status);
+    actionButton = el('button', { type: 'button', class: 'app-palette-action', 'aria-keyshortcuts': 'Alt+Enter', hidden: '' }, 'Record actions', el('kbd', {}, fmtKey('alt+enter')[0]));
+    dlg = el('dialog', { class: 'app-palette', 'aria-label': 'Command palette' }, input, list, el('footer', {}, status, actionButton));
     document.body.append(dlg);
-    input.addEventListener('input', () => { active = 0; draw(); });
-    dlg.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (shown.length) { active = (active + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length; mark(); } }
-      else if (e.key === 'Enter') { e.preventDefault(); run(shown[active]); }
-      else if (e.key === 'Tab') e.preventDefault();
-    });
+    input.addEventListener('input', search);
+    input.addEventListener('keydown', onKey);
+    dlg.addEventListener('cancel', (e) => { if (actionFor) { e.preventDefault(); leaveActions(); } });
+    dlg.addEventListener('close', () => { if (!dlg?.open) controller?.abort(); });
+    actionButton.addEventListener('click', openActions);
     list.addEventListener('mousedown', (e) => e.preventDefault());
     list.addEventListener('click', (e) => { const li = e.target.closest('[role=option]'); if (li) run(shown[Number(li.dataset.i)]); });
-    list.addEventListener('mousemove', (e) => { const li = e.target.closest('[role=option]'); if (li && Number(li.dataset.i) !== active) { active = Number(li.dataset.i); mark(); } });
-    dlg.addEventListener('close', () => { const o = dlg._opener; if (o?.isConnected) o.focus({ preventScroll: true }); });
+    list.addEventListener('mousemove', (e) => {
+      const li = e.target.closest('[role=option]');
+      if (!li || Number(li.dataset.i) === active) return;
+      moved = true;
+      active = Number(li.dataset.i);
+      mark();
+    });
   };
-  function find(q) {
+  function onKey(e) {
+    if (e.isComposing || e.defaultPrevented) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!shown.length) return;
+      moved = true;
+      active = (active + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length;
+      mark();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (e.altKey) openActions(); else run(shown[active]);
+    }
+  }
+  function findCommands(q) {
     q = q.toLowerCase().replace(/\s+/g, '');
     if (!q) return cmds.slice(0, 50);
     return cmds.map((c, i) => {
@@ -507,32 +581,106 @@ export function palette(commands = [], { hotkey = 'mod+k' } = {}) {
       return { c, i, s: a >= 0 ? a * 2 : b >= 0 ? b : -1 };
     }).filter((x) => x.s >= 0).sort((x, y) => y.s - x.s || x.i - y.i).slice(0, 50).map((x) => x.c);
   }
-  function draw() {
-    shown = find(input.value);
-    list.replaceChildren(...shown.map((c, i) => {
-      const li = el('li', { role: 'option', id: `${list.id}-${i}`, 'data-i': i, 'aria-selected': String(i === active), style: 'display:flex;justify-content:space-between;gap:16px' }, el('span', {}, c.label));
-      if (c.key) li.append(el('span', { class: 'app-keys', 'aria-hidden': 'true' }, ...fmtKey(c.key).map((k) => el('kbd', {}, k))));
+  function search() {
+    controller?.abort();
+    const { signal } = (controller = new AbortController());
+    const query = input.value.trim();
+    active = 0;
+    moved = false;
+    actionFor = null;
+    records = providers.map(() => []);
+    pending = providers.length;
+    errors = 0;
+    draw();
+    providers.forEach(async (provider, i) => {
+      try {
+        const matches = await provider(query, { signal });
+        if (signal.aborted || !dlg.open) return;
+        if (!Array.isArray(matches)) throw new TypeError('A palette provider must return an array');
+        records[i] = matches.slice(0, 50);
+      } catch (err) {
+        if (signal.aborted || !dlg.open) return;
+        errors++;
+        console.error('Command palette search failed', err);
+      }
+      if (signal.aborted || !dlg.open) return;
+      pending--;
+      if (!actionFor) draw(moved ? shown[active] : null);
+    });
+  }
+  function draw(keep) {
+    const commands = findCommands(input.value);
+    shown = actionFor ? actionFor.actions : [...records.flat().slice(0, commands.length ? 40 : 50), ...commands].slice(0, 50);
+    active = keep ? Math.max(0, shown.indexOf(keep)) : Math.min(active, Math.max(0, shown.length - 1));
+    list.replaceChildren(...shown.map((result, i) => {
+      const label = el('span', { class: 'app-palette-label' }, result.label);
+      const li = el('li', { role: 'option', id: `${list.id}-${i}`, 'data-i': i, style: 'display:flex;justify-content:space-between;gap:16px' }, label);
+      if (result.detail) label.append(el('small', { class: 'app-palette-detail' }, result.detail));
+      if (result.key) li.append(el('span', { class: 'app-keys', 'aria-hidden': 'true' }, ...fmtKey(result.key).map((k) => el('kbd', {}, k))));
       return li;
     }));
-    status.textContent = shown.length ? `${shown.length} command${shown.length === 1 ? '' : 's'}` : 'No matching commands';
+    const summary = shown.length ? `${shown.length} result${shown.length === 1 ? '' : 's'}` : 'No matches';
+    status.textContent = actionFor ? `Actions for ${actionFor.label} · Esc to go back`
+      : pending ? 'Searching…' : errors ? `${summary} · Some searches failed` : summary;
     mark();
   }
   function mark() {
     [...list.children].forEach((li, i) => li.setAttribute('aria-selected', String(i === active)));
     const a = list.children[active];
-    if (a) { input.setAttribute('aria-activedescendant', a.id); a.scrollIntoView({ block: 'nearest' }); } else input.removeAttribute('aria-activedescendant');
+    actionButton.hidden = !!actionFor || !shown[active]?.actions?.length;
+    if (!a) { input.removeAttribute('aria-activedescendant'); return; }
+    input.setAttribute('aria-activedescendant', a.id);
+    const option = a.getBoundingClientRect(), viewport = list.getBoundingClientRect();
+    if (option.top < viewport.top) list.scrollTop += option.top - viewport.top;
+    else if (option.bottom > viewport.bottom) list.scrollTop += option.bottom - viewport.bottom;
   }
-  const run = (c) => { if (!c) return; close(); Promise.resolve().then(() => c.run?.()); };
+  function openActions() {
+    const result = shown[active];
+    if (actionFor || !result?.actions?.length) return;
+    actionFor = result;
+    input.readOnly = true;
+    active = 0;
+    draw();
+    input.focus();
+  }
+  function leaveActions() {
+    const result = actionFor;
+    actionFor = null;
+    input.readOnly = false;
+    draw(result);
+    input.focus();
+  }
+  function run(result) {
+    if (!result) return;
+    close();
+    Promise.resolve().then(() => result.run?.()).catch((err) => {
+      console.error('Command palette action failed', err);
+      toast(`Couldn’t run ${result.label}`);
+    });
+  }
   function open() {
     if (!dlg) build();
     if (dlg.open) return;
-    dlg._opener = document.activeElement;
-    input.value = ''; active = 0; draw();
-    dlg.showModal(); input.focus();
+    input.value = '';
+    input.readOnly = false;
+    dlg.showModal();
+    search();
+    input.focus();
   }
-  function close() { if (dlg?.open) dlg.close(); }
-  if (hotkey) keys({ [hotkey]: { run: () => (dlg?.open ? close() : open()), label: 'Command palette', group: 'Global' } });
-  return { open, close, add(more) { cmds.push(...more); if (dlg?.open) draw(); return () => { more.forEach((c) => { const i = cmds.indexOf(c); if (i >= 0) cmds.splice(i, 1); }); }; } };
+  function close() { controller?.abort(); if (dlg?.open) dlg.close(); }
+  const unbind = hotkey && keys({ [hotkey]: { run: () => (dlg?.open ? close() : open()), label: 'Command palette', group: 'Global' } });
+  return {
+    open, close,
+    add(more) {
+      cmds.push(...more);
+      if (dlg?.open) draw(shown[active]);
+      return () => {
+        more.forEach((c) => { const i = cmds.indexOf(c); if (i >= 0) cmds.splice(i, 1); });
+        if (dlg?.open) draw(shown[active]);
+      };
+    },
+    destroy() { close(); if (unbind) unbind(); dlg?.remove(); dlg = null; },
+  };
 }
 
 // ---- toast -----------------------------------------------------------------------------------------------------

@@ -1,10 +1,10 @@
 # Cinematic UI 2.0 — Director's Cut
 
-**An agent skill that directs websites and apps the way films are made.**
+**v2.11.0** · An agent skill for distinctive marketing sites and task-first SaaS apps.
 
-AI-built sites tend to look alike because nobody chose anything. Cinematic UI makes your agent cast a director,
-decide what the picture is made of, write a shot list for every section, shoot it, and check the rendered frames
-before handing it over.
+Start with one design rule specific to your product and one contrast that helps the visitor notice or do
+something. Cinematic UI turns that decision into a working interface, then checks the rendered result.
+Use cinema for structure and rhythm when it helps. Use Precision Instrument Craft for day-to-day app work.
 
 **[Website](https://cinematicskill.com/)** · **[Live demos](https://cinematicskill.com/gallery/)** · **[Docs](https://cinematicskill.com/docs/)** · English · [繁體中文](README.zh-TW.md)
 
@@ -14,7 +14,7 @@ git clone https://github.com/akseolabs-seo/cinematic-ui ~/.claude/skills/cinemat
 
 Then tell your agent: `/cinematic-ui a homepage for a pour-over coffee subscription`
 
-## Launch film
+## 2.0 launch film
 
 [![Watch the Cinematic UI 2.0 launch film](docs/launch-film-en.jpg)](https://github.com/akseolabs-seo/cinematic-ui/releases/download/v2.8.0/cinematic-ui-2.0-launch.mp4)
 
@@ -51,75 +51,47 @@ treatment: the director, medium, lead and grade it chose, and why. The site list
 </tr>
 </table>
 
-## The idea
+## What's new in v2.11.0
 
-A site is a film whose playhead is the scrollbar. A section is a scene, the viewport is the frame, a scroll is a
-cut or a camera move, and the visitor is the audience, the editor and, once, a participant.
+The **5-Axis Non-Template SaaS Workspace Engine** gives App Mode its own design process.
+Choose the navigation shell, material temperament, first information view, and signature micro-visual
+around the operator's job. Then run the App Anti-Template Lock. If new labels turn a treasury
+workspace into a DevOps console, redesign the layout and what appears first.
 
-One rule carries the whole skill: **borrow the film's mechanics, never its costume.** A director's style is a set
-of decisions: where the camera stands, how long a shot holds, what the light hides, how a cut lands, what the
-picture is made of. Those become structure, motion, medium and material. Film titles, characters and props stay
-out of the product's UI.
+A treasury app might lead with available cash and a ledger. A scheduler might open directly on a
+calendar. A CRM can put an AI briefing inside an account's workflow. The telemetry starter remains
+an ops example, with reusable behaviors for keyboard, focus, search and state changes.
+[SaaS Workspace Engine](references/saas-archetypes.md) · [App Mode](references/app-mode.md)
 
-## What it does differently
+## Foundations from v2.10.0
 
-| Most "make it premium" prompts | Cinematic UI |
+- **6-Axis Creative Engine.** Choose a physical medium, how the subject and type share depth, where light directs
+  attention, what reads in a one-second thumbnail, what the first action reveals, and where the page should hold or
+  cut. The Anti-Template Lock tests whether the idea survives a competitor swap or copies one reference's composition
+  and reveal. Four critique questions check the anchor, rhythm, AI tells and real task payoff before and after the build.
+  [Creative engine](references/creative-engine.md)
+- **Framer Optical Craft.** Use L0–L3 optical surfaces, subtle highlights and typography that shares the frame
+  with the subject. Feedback explains the action and the composition is rebuilt for mobile.
+  [Framer craft](references/framer-craft.md)
+- **Precision SaaS App Mode.** Start with what the operator needs to do. The starter demonstrates exception-first
+  telemetry with drill-down, filters, a record inspector, command search and mobile task views. Film casting
+  is opt-in. A marketing site and its signed-in app are separate productions. [App Mode](references/app-mode.md)
+- **Blender Studio Rigs and Codex Image Gen.** Check tools before designing the shot. Specify the crop, background
+  and type-safe area in the asset shot brief, then generate one test with native Codex or host Image Gen, or render it
+  in Blender with a cyclorama, rim-light, editorial daylight or cel blueprint rig. Use Runware as the fallback, with
+  `--ref-image` for conditioning and `--mask` for repainting. [Art department](references/art-department.md)
+- **Anti-AI 2.0 and screening.** `tells-check` has `site` and `app` modes, viewport coverage and clustered
+  signals. It looks for patterns such as bento sprawl and fake metrics without treating every rounded app panel
+  as a defect. `app-screening` adds 1280×800 to its defaults, checks app states and WCAG AA text contrast, and
+  fails on readiness timeouts or critical flags in strict mode. [Anti-AI guide](references/ai-tells.md)
+
+## Pick a scope
+
+| Tier | What you get |
 |---|---|
-| Pick a style, apply it to a layout | Pick a director by the product's *dramatic problem*, extract 5–7 observable mechanisms |
-| Default to one look (usually glossy 3D or glass) | Cast the **medium** from the film: ink, pencil, cel, pixel, print, neon, type, photography, or 3D |
-| Design a hero, then fill sections | A **shot list** for every scene: beat, shot size, lens, move, blocking, light, cut, length |
-| Invent placeholder imagery | **The asset call**: ask once. You supply it, a free licensed library, it generates, or the shot changes |
-| Animate things as they enter the viewport | One scrubbed timeline; every cut between scenes is a decision |
-| "Looks good" | **Screening**: contact sheets on three viewports, five frames judged at full size, named corrections |
-| Every site ends up related | A filmography and a skeleton check, so the next production differs from the last three |
-
-## The production
-
-| # | Stage | What comes out |
-|---|---|---|
-| 1 | Development | Logline and audience arc |
-| 2 | Cast the director | Three candidates, one kept, mechanisms extracted |
-| 3 | Choose the medium | What the picture is made of, and why |
-| 4 | Casting and the asset call | The lead and its arc; one message asking for what the film needs |
-| 5 | Screenplay | Every visible word |
-| 6 | Storyboard | Form, skeleton, a shot list for every scene, the audience's part |
-| 7 | Animatic | The whole page, rough, in the chosen medium |
-| 8 | Principal photography | Cast, set, light, frame, cuts |
-| 9 | Screening | Contact sheets, the projection room, notes, reshoots |
-| 10 | Delivery | An honest report: what was screened, what is a stand-in, what is still needed |
-
-## What's in 2.0
-
-**App mode.** Dashboards, back offices, admin panels and consoles get their own rules. The playhead is the task,
-and cinema gets about a tenth of the frame: a signature view only this product could have, in place of the usual
-KPI row. Every route is screened in eight states with `app-screening.mjs`, across viewports and themes.
-
-**Any film, researched live.** There is no fixed film list. Name a film, or describe a look ("90s Hong Kong late
-night, lonely, humid"), and `references/film-research.md` works from sourced interviews and reference frames, with
-every claim tagged by source quality.
-
-**The grade.** A film's colour reaches the page. `references/grades.md` has fourteen sourced looks,
-`grade-from-stills.mjs` measures reference stills into a grade, `kit/grade.js` applies it to DOM sites, and
-`screening.mjs --grade` flags frames that drift off it.
-
-**The film's world.** `references/art-direction.md` turns production design into cards, buttons, dividers, forms
-and footer. The poster's composition grammar shapes the first frame, the OG image and the title cards.
-
-**The media.** Photoreal 3D is one option, not the default. Each of these ships as tested code in `kit/looks.js`:
-
-![The same scene in different media](docs/looks.jpg)
-
-Ink wash · pencil and watercolour · pixel · halftone and CMY print · CRT and neon · cel shading with outlines ·
-liquid · gradient light · illustrations and photographs as layered 2.5D planes · hand-drawn line boil for DOM and
-SVG, plus a studio-lit HDR 3D stage for films that really are solid and glossy, and a no-canvas path for films
-made of type.
-
-**Type performances.** `kit/type-fx.js` holds forty-four text performances. Scroll can scrub them, a clock can
-render them frame-exact, and the real text stays in the DOM.
-
-**Real footage, legally.** `find-footage.mjs` searches open libraries (Openverse, Wikimedia Commons, Internet
-Archive, NASA, and Pixabay or Unsplash with a free key) with the shot as the query, and returns trimmed clips with
-poster frames and a `CREDITS.md`.
+| **Quick** | A brief of at most 15 lines, one rule, one contrast and key desktop/mobile screenshots. |
+| **Standard** | Six creative axes, optical surfaces, an asset pipeline and desktop/mobile screening with the matching checks. |
+| **Flagship** | Full storyboard and states, Blender or Image Gen sequences where warranted, reduced-motion proof and blind screening. |
 
 ## Install
 
@@ -150,20 +122,28 @@ The screening and render scripts need this in the project you are building:
 npm i -D playwright-core     # uses your installed Chrome or Edge
 ```
 
-ffmpeg is needed only to render video.
+ffmpeg is needed for video rendering and frame packing.
 
 ## Use
 
-```
-/cinematic-ui a homepage for a pour-over coffee subscription, Awwwards level
-/cinematic-ui shoot this SaaS landing page the way Ozu would
-/cinematic-ui pitch me three directions for this brand
-/cinematic-ui direct an order back office for a logistics team
+```text
+/cinematic-ui Quick concept for a pour-over coffee subscription homepage
+/cinematic-ui Standard marketing site for our incident-response product
+/cinematic-ui Flagship launch page with a Blender product sequence
+/cinematic-ui Standard order back office for a logistics team
 ```
 
-It directs by default: it makes the decisions, builds, screens, and shows you the result with its treatment. It
-stops to ask in three cases only: it cannot tell what the product is, it needs assets (yours, or your permission
-to generate them), or something would be published.
+The skill checks Blender, native image generation, the Runware fallback and Playwright before choosing a route.
+It builds and screens at the requested depth. A request for critique or directions stays read-only. Generation
+that incurs a cost and external publishing require authorization.
+
+From the skill root, try the screening commands against the bundled starters.
+
+```bash
+node scripts/tells-check.mjs kit/site-dom.html --mode site --mobile
+node scripts/tells-check.mjs kit/app-shell.html --mode app --mobile
+node scripts/app-screening.mjs kit/app-shell.html --routes "#/,#/items,#/items/3" --theme light,dark --strict
+```
 
 To record a finished site as a video:
 
@@ -173,49 +153,16 @@ node scripts/render-film.mjs ./site --tour 30 --out tour.mp4
 
 ## What's in the box
 
-```
-SKILL.md                     the director's method
-references/
-  directors.md               casting: ~40 directors as mechanisms, and the obvious pick to avoid
-  film-grammar.md            shot, lens, move, light, cut, colour, time → web mechanics
-  film-research.md           any film, researched live; from a description to candidate films
-  looks.md                   choosing the medium; the asset call; how each medium is built
-  grades.md                  casting the grade; 14 worked retro and neon looks
-  art-direction.md           the film's world (UI map) and its poster grammar
-  storyboard.md              logline, form, skeleton, the shot list, a worked example
-  production-design.md       composition, type (Latin + CJK), colour, material
-  award-reel.md              what Awwwards and CSS Design Awards winners share; the award pass
-  type-motion.md             casting a type performance
-  vfx-threejs.md             photoreal 3D: light, materials, modelling, shaders, performance
-  editing-and-motion.md      scroll as a timeline, the cut catalogue, the audience's part
-  screening.md               dailies, the projection room, accessibility / SEO / performance checks
-  app-mode.md                dashboards, back offices and consoles
-kit/                         infrastructure with no look of its own; every effect starts at zero
-  reel.js  reel.css          the playhead: scenes, pinned frames, clips, designed cuts
-  looks.js                   the non-photoreal media
-  grade.js  grade.html       the colour grade for DOM sites, and its gallery
-  type-fx.js  type-fx.html   forty-four type performances, and their gallery
-  plane.js                   a camera that shoots a live interface like a set
-  stage.js  props.js         the 3D sound stage and prop shop
-  app.js  fixtures.js        app mode: router, states, shortcuts, seeded data
-  site-dom.html  site.html  app-shell.html   grey animatics to start from
-scripts/
-  screening.mjs              contact sheets + mechanical flags, on any URL (--grade: colour drift)
-  app-screening.mjs          routes × states × viewports × themes, with flags
-  grade-from-stills.mjs      reference stills → palette, black / white points, warmth, a suggested look
-  find-footage.mjs           photographs, footage and sound from open libraries
-  copy-check.mjs             is every line of supplied copy on the page, with and without JS?
-  render-film.mjs            site tour → MP4
-  generate-image.mjs         optional image generation (Runware), used only with your say-so
-```
+| Entry | Purpose |
+|---|---|
+| [`SKILL.md`](SKILL.md) | Command router, critique loop and evidence tiers. |
+| [`references/`](references/) | Site and SaaS design engines, Framer Optical Craft, art direction, Anti-AI 2.0 and optional film research. |
+| [`kit/`](kit/README.md) | DOM and 3D site starters, Precision SaaS starter, easing, frame playback and optional grading. |
+| [`scripts/blender-rigs/`](scripts/blender-rigs/) | Four Blender studio rigs for product shots and sequences, used by `blender-shoot.py`. |
+| [`scripts/`](scripts/) | Image generation fallback, frame packing, site and app screening, tells-check, copy checks and MP4 tours. |
 
-## How it was tested
-
-Fresh agents with no other context were given this skill and a client brief. Their friction logs, an independent
-review by a second model and a survey of other skills were folded back into the text and the kit. App mode went
-through three rounds of blind tests on the same three briefs. The kit and scripts are verified in headless Chrome
-with three 0.186, GSAP 3.15 and Lenis 1.3: scene and cut logic, frame-exact seeking in any order, reduced motion,
-keyboard order, every look, frame-by-frame video rendering.
+The gallery and launch film above document the 2.x workflow. Use the rendered frames and actual operations
+from your own project to verify a v2.11.0 build.
 
 ## Honest limits
 

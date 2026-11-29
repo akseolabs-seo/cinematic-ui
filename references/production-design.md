@@ -45,8 +45,8 @@ is the house style of this skill, not of its director.
 - **Depth.** Planes behind and in front of the subject, or none at all for a flat, graphic film.
 - **Overlap.** Type over image, lead in front of a word — or strict separation, as in a printed catalogue.
 - **Negative space.** A frame that is mostly empty is making a statement; so is a full one.
-- **Edge marks.** Small precise labels at the frame's edges give scale and finish. Keep them true to the
-  product, and leave them out of films that are not about precision.
+- **Edge marks.** Small precise captions at the frame's edges (never above a heading) give scale and
+  finish. Keep them true to the product, and leave them out of films that are not about precision.
 - **The grid, kept or broken.** A grid broken once reads as an event. A grid never broken reads as order.
 
 ### Compose for a range of frames, not one
@@ -141,6 +141,10 @@ animate (`font-variation-settings`), which makes type a performer.
 - **Break lines by hand.** Headlines are broken for sense and shape, each line its own `<span>`; never
   left to the viewport. Re-break for mobile.
 - **One emphasis.** Per frame, one piece of type is loud. Everything else is quiet enough to ignore.
+- **A heading stands alone.** No eyebrow, kicker, chip or number above it and no line below explaining
+  it, in any language, unless the user asks (an SEO brief, say). Hierarchy comes from scale and position.
+  A caption belongs to a picture or an instrument, never to a heading. The refusal list is
+  `references/ai-tells.md`.
 - **Numbers are images.** A statistic set at frame scale with tabular, lining figures is a shot.
 - **Outlined type** (`-webkit-text-stroke`) on a variable font draws every overlapping contour inside the
   letters. Use a static instance, or `paint-order: stroke fill` with a fill.

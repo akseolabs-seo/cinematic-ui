@@ -92,23 +92,31 @@ Formats: PNG/WebP ≥ 2000 px on the long side; cut-outs on white or with alpha.
 
 Rules for the call:
 
+- **Step zero: the inventory.** If the client already has a site or a brand, inventory it first (logos, every
+  real photograph, portraits, palette, typefaces, tone) into `assets/source/INVENTORY.md`, and let the call
+  list only what it lacks. See `art-department.md`, "Adaptation".
 - **Real things come from the user:** logo, product, people, client names, testimonials, screenshots,
   numbers. Never generate a likeness of a real person or a real product's appearance and present it as
   real. If they are unavailable, redesign the shot around their absence.
 - **Offer the routes per asset:** the user supplies it; it comes from a **free licensed library** (no cost,
   real photography and footage — see "Casting footage" below); you generate it (name the tool, the count and
-  the rough cost); or a procedural stand-in (say what is lost). Recommend one.
+  the rough cost); you **model and pre-render it in Blender** (stills, scrubbed frames or a clip; see
+  `art-department.md`); or a procedural stand-in (say what is lost). Recommend one.
 - **When the product itself is handmade** — a handwritten card, a signature, a sketch by the founder — the
   real one is the asset: ask for a scan or photograph. Until it arrives, a stand-in (a script typeface,
   authored SVG marks) is labelled as one on the page and in the delivery report; never pass it off as theirs.
-- **Generation needs a yes.** If the user chose it — or said up front that AI assets are fine — use the
-  image tool the environment provides. `scripts/generate-image.mjs` is one route (Runware; needs the
-  user's key). Keep a list of what was generated, with prompts, in the treatment.
+- **Generation needs a yes.** If the user chose it — or said up front that AI assets are fine — use
+  Codex image generation if `codex` is available, else `scripts/generate-image.mjs` (Runware; needs the
+  user's key), else any image tool the environment provides. Keep a list of what was generated, with prompts, in the treatment.
 - **If nobody answers,** build with stand-ins that are obviously stand-ins, keep the shot list honest about
   them, and put the open asset call at the top of the delivery report.
 - **Shots follow assets.** Never go to close-up on something you cannot make well. A weak asset stays in
   wide shot, in silhouette, out of focus, or off screen; the strongest asset gets the close-ups. Rewrite
   the shot list after the answers come back.
+- **Generation defaults:** the cheapest adequate model, one test image and its cost line read before any batch,
+  requests one at a time; state model, count and per-image price in the call. No people unless asked (then
+  describe them exactly and show one first), no text, logos or product likeness in the image: words are DOM.
+  Everything generated is graded with the real photographs before it is shown (`art-department.md`, "One picture").
 - **Keep generated sets coherent:** one style sentence reused verbatim in every prompt (medium, palette,
   paper, line quality), one model, consistent light direction; generate the hero first and describe the
   rest relative to it.
@@ -121,10 +129,10 @@ Rules for the call:
 
 | Medium | Build | Needs | The lazy version |
 |---|---|---|---|
-| **Photoreal 3D** | `stage.studio()`, `props.js` materials — see `vfx-threejs.md` | Nothing, for abstract or simple forms. A real model for a real product | Primitives in close-up pretending to be the product |
+| **Photoreal 3D** | `stage.studio()`, `props.js` materials — see `vfx-threejs.md`; or Blender pre-rendered (`kit/sequence.js`) | Nothing, for abstract or simple forms. A real model for a real product | Primitives in close-up pretending to be the product |
 | **Photography / footage** | DOM `<img>` / `<video>`, or `looks.imagePlane()` / `looks.loadVideo()` in the set, under the film's grade; see "Casting footage" | The user's own, a free licensed library, or generated | Stock photos in rounded cards |
 | **Hand-drawn (pencil, wash)** | Illustrations as planes (`imagePlane(tex, { multiply: true })` lays art drawn on white onto paper); `looks.sketch(stage)` turns a 3D cast into hatched pencil with a watercolour wash; `looks.boil()` + `.boil { filter: var(--boil) }` makes DOM and SVG lines wobble like redrawn frames | Illustrations (generated or supplied) for anything figurative | A handwriting font and a doodle arrow |
-| **Cel animation** | `looks.toon(color, { steps })` materials + `looks.outline(mesh)`; light with `stage.key()` and a `HemisphereLight` (toon ignores the studio environment); animate the cast on twos (`steps(12)`), camera smooth | Nothing for simple casts | Flat-shaded low-poly |
+| **Cel animation** | `looks.toon(color, { steps })` materials + `looks.outline(mesh)`; light with `stage.key()` and a `HemisphereLight` (toon ignores the studio environment); animate the cast on twos (`steps(12)`), camera smooth; a Blender cel render pre-rendered as frames works too | Nothing for simple casts | Flat-shaded low-poly |
 | **Ink wash 水墨** | `looks.ink(stage, { paper, ink, levels, bleed, tint })`; reveal by bleed: tween `amount` or `levels`; layered silhouettes with fog for distance; leave paper empty | Nothing; stronger over painted plates | Black brush font on beige |
 | **Painted multiplane (2.5D)** | 3–7 `imagePlane`s at different depths, `fitToCamera()` so they line up at rest and separate as the rig moves; foreground planes dark and soft | The paintings, as separate layers. Generate each layer on its own, or cut one image apart | One image translated by 20 px |
 | **Flat / geometric / cut paper** | `looks.flat(color)` shapes, orthographic or long lens, hard shadows off; shapes are the cast and re-block | Nothing | Random circles and triangles |

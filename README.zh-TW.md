@@ -1,8 +1,10 @@
 # Cinematic UI 2.0 — Director's Cut
 
-**讓 AI 像拍電影一樣「導」網站和後台的 Agent Skill。**
+**版本 v2.11.0** · 為品牌官網和 SaaS 後台設計、實作與試片的 Agent Skill。
 
-AI 做的網站常常長得一樣，因為從頭到尾沒有人做過選擇。Cinematic UI 讓你的代理先選一位導演、決定畫面由什麼構成、為每個區塊寫分鏡表，再動手拍，交件前還要親自看過算出來的畫面。
+先找出一條只適合這個產品的設計規則，再用一個有理由的反差，讓訪客注意到重點或做成一件事。
+Cinematic UI 會把這個決定做成可操作的介面，再檢查實際畫面。官網可以借用電影的構圖和節奏，
+後台則從日常任務出發，用精密儀器工藝（Precision Instrument Craft）安排畫面。
 
 **[官網](https://cinematicskill.com/zh-tw/)** · **[線上 Demo](https://cinematicskill.com/zh-tw/gallery/)** · **[文件](https://cinematicskill.com/zh-tw/docs/)** · [English](README.md) · 繁體中文
 
@@ -12,7 +14,7 @@ git clone https://github.com/akseolabs-seo/cinematic-ui ~/.claude/skills/cinemat
 
 接著告訴你的代理：`/cinematic-ui 幫一個手沖咖啡訂閱品牌做首頁`
 
-## 宣傳片
+## 2.0 宣傳片
 
 [![觀看 Cinematic UI 2.0 宣傳片](docs/launch-film.jpg)](https://github.com/akseolabs-seo/cinematic-ui/releases/download/v2.8.0/cinematic-ui-2.0-launch.mp4)
 
@@ -45,58 +47,43 @@ git clone https://github.com/akseolabs-seo/cinematic-ui ~/.claude/skills/cinemat
 </tr>
 </table>
 
-## 核心想法
+## v2.11.0 有什麼新變化
 
-網站是一部以捲軸為播放頭的電影。區塊是場景，視窗是畫格，一次捲動是一個剪接或一次運鏡；訪客是觀眾、是剪接師，還有一次機會成為參與者。
+**五軸非模板 SaaS 工作介面引擎**讓後台有自己的設計流程。依照使用者手上的任務，選擇導覽與版型、
+色彩與材質、第一眼該看到的資訊，以及一個能幫忙判讀的小圖像。最後做一次跨產業換名測試。
+如果只改字，就能把資金管理介面變成維運監控台，版型和第一眼資訊都得重做。
 
-整個 skill 只靠一條規則：**借電影的機制，不借電影的戲服。** 導演風格是一組決定：鏡頭站哪、一顆鏡頭撐多久、光藏住什麼、怎麼剪、畫面由什麼構成。這些會被翻譯成結構、動態、媒材與材質。片名、角色、道具不會出現在產品的 UI 上。
+資金管理可以先顯示可用餘額和明細，排程工具可以直接打開行事曆，CRM 則可以把 AI 摘要放在客戶紀錄裡。
+監控範例仍可參考，鍵盤操作、焦點、搜尋及狀態切換都能沿用。
+[五軸工作介面引擎](references/saas-archetypes.md) · [後台模式](references/app-mode.md)
 
-## 跟一般做法差在哪
+## v2.10.0 奠定的基礎
 
-| 常見的「做高級一點」 | Cinematic UI |
+- **六維創意引擎。** 決定畫面用什麼媒材、主體和文字怎麼疊出景深、光把視線帶去哪裡、
+  縮成小圖後一秒能看懂什麼、第一次操作會揭露什麼，以及哪裡該停、哪裡該切。
+  反模板鎖會檢查換上競品名稱後是否照樣成立，以及構圖和揭露順序是否複製了同一個參考。
+  實作前和第一輪截圖後，都用四題檢查視覺錨點、節奏、AI 味與任務成果。[創意引擎](references/creative-engine.md)
+- **Framer 光學工藝。** 用 L0–L3 表面層級、細緻高光和字圖共構來安排視線。
+  動態用來交代操作結果，手機版重新構圖。[光學工藝](references/framer-craft.md)
+- **精密 SaaS 後台模式。** 從操作人員的任務出發。範例包含異常優先的監控圖表與下鑽、
+  篩選、側邊紀錄檢視、命令面板搜尋和手機任務畫面。只有明確指定電影風格才選角，
+  同一產品的官網和後台分開設計。[後台模式](references/app-mode.md)
+- **Blender 棚拍套件與 Codex 生圖。** 先確認工具，再在素材規格寫好裁切、底色和文字留白區。
+  用 Codex 或宿主原生生圖先出一張測試，或用 Blender 的無縫棚、暗色輪廓光、雜誌日光、
+  賽璐珞藍圖四種棚拍配置。Runware 是備用路線，支援 `--ref-image` 參考圖和 `--mask` 局部重繪。
+  [素材手冊](references/art-department.md)
+- **反 AI 2.0 與試片。** `tells-check` 分 `site`、`app` 模式，可跨視窗檢查，
+  並用組合訊號辨識濫用 Bento、假指標等問題，不會把每張後台圓角卡片當成缺陷。
+  `app-screening` 預設納入 1280×800，檢查後台狀態與 WCAG AA 文字對比。
+  就緒逾時會失敗，嚴格模式也會在發現重大問題時失敗。[反 AI 指南](references/ai-tells.md)
+
+## 選擇製作規模
+
+| 檔位 | 產出 |
 |---|---|
-| 選一個風格套到版型上 | 依產品的「戲劇問題」選導演，萃取 5–7 個看得到的機制 |
-| 預設同一種長相（通常是亮面 3D 或玻璃） | 從電影推導**媒材**：水墨、鉛筆、賽璐珞、像素、印刷、霓虹、純字體、攝影，或 3D |
-| 設計一個 hero，其餘填區塊 | 每一場都有**分鏡**：節拍、景別、鏡頭、運鏡、走位、光、剪接、長度 |
-| 自己編假圖頂著 | **素材通告**：一次問清楚：你提供、免費授權圖庫、AI 生成，還是改鏡頭 |
-| 元素進畫面就淡入 | 單一時間軸；場與場之間的每個剪接都是決定 |
-| 「看起來不錯」 | **試片**：三種視窗的聯絡表、五格原尺寸檢查、具名修正 |
-| 每個網站長得像親戚 | 作品紀錄＋骨架檢查，下一部必須和前三部不同 |
-
-## 製作流程
-
-| # | 階段 | 產出 |
-|---|---|---|
-| 1 | 企劃 | Logline 與觀眾弧線 |
-| 2 | 選導演 | 試鏡三位、留下一位，萃取機制 |
-| 3 | 選媒材 | 畫面由什麼構成、為什麼 |
-| 4 | 選角與素材通告 | 主角與它的弧線；一則訊息問清楚需要的素材 |
-| 5 | 劇本 | 所有看得到的文字 |
-| 6 | 分鏡 | 形式、骨架、每一場的分鏡、觀眾的戲份 |
-| 7 | Animatic | 用選定的媒材粗做整頁 |
-| 8 | 正式拍攝 | 演員、場景、打光、構圖、剪接 |
-| 9 | 試片 | 聯絡表、放映室、筆記、重拍 |
-| 10 | 交付 | 誠實的報告：看過什麼、哪些是替身、還缺什麼 |
-
-## 2.0 有什麼
-
-**App 模式。** 儀表板、管理後台、控制台有自己的一套規則。播放頭變成使用者的任務，電影感只佔畫面大約十分之一：用一個只有這個產品才有的招牌畫面，取代千篇一律的 KPI 列。每條路由都要用 `app-screening.mjs` 在八種狀態、多種視窗與主題下試片。
-
-**任何電影都能當場調研。** 沒有固定片單。指定一部片，或只給描述（例如「90 年代香港深夜、孤獨、潮濕」），`references/film-research.md` 會從有出處的訪談和參考畫面下手，每條資訊都標明來源等級。
-
-**調色。** 電影的色彩會真正落到頁面上。`references/grades.md` 收錄 14 種有出處的 look，`grade-from-stills.mjs` 從參考影格量出調色規格，`kit/grade.js` 把它套到 DOM 網站，`screening.mjs --grade` 抓出偏離調色的畫面。
-
-**電影的世界。** `references/art-direction.md` 把美術設計轉成卡片、按鈕、分隔線、表單和頁尾；海報的構圖語法則用在首屏、OG 圖和片頭字卡。
-
-**媒材。** 擬真 3D 只是其中一種，不是預設。以下每一種都是 `kit/looks.js` 裡實測過的程式：
-
-![同一個場景，不同媒材](docs/looks.jpg)
-
-水墨、鉛筆與水彩、像素、網點與 CMY 印刷、CRT 與霓虹、賽璐珞描邊、液態、漸變光、把插畫與照片當成 2.5D 圖層、DOM 與 SVG 的手繪線抖動；另外有給「真的是實體亮面」的片子用的 HDR 3D 攝影棚，以及完全不用 canvas、只靠字體的路線。
-
-**文字演出。** `kit/type-fx.js` 有 44 種文字演出，可以跟著捲動播放，也能由時鐘逐格精準算出，真實文字一直留在 DOM 裡。
-
-**合法的真實影像。** `find-footage.mjs` 用分鏡描述去開放圖庫找素材（Openverse、Wikimedia Commons、Internet Archive、NASA，有免費金鑰時再加 Pixabay 或 Unsplash），拿回裁好的片段、首幀圖和 `CREDITS.md`。
+| **Quick** | 15 行內的設計 brief、一條主導規則、一個有理由的反差，以及桌機和手機關鍵截圖。 |
+| **Standard** | 六維創意、光學表面、素材流程，以及相應檢查工具的桌機和手機試片。 |
+| **Flagship** | 完整分鏡與狀態，按需要製作 Blender 或生圖序列，並驗證減少動態版本與盲測。 |
 
 ## 安裝
 
@@ -126,18 +113,27 @@ git clone https://github.com/akseolabs-seo/cinematic-ui ~/.codex/skills/cinemati
 npm i -D playwright-core     # 使用已安裝的 Chrome 或 Edge
 ```
 
-算影片才需要 ffmpeg。
+輸出影片或打包影格時需要 ffmpeg。
 
 ## 使用
 
-```
-/cinematic-ui 幫一個手沖咖啡訂閱品牌做首頁，要 Awwwards 等級
-/cinematic-ui 用小津安二郎的方式拍這個 SaaS 的 landing page
-/cinematic-ui 給我三個導演方向讓我選
-/cinematic-ui 幫物流團隊導一個訂單管理後台
+```text
+/cinematic-ui 用 Quick 做一個手沖咖啡訂閱品牌的首頁概念
+/cinematic-ui 用 Standard 做事件應變產品的官網
+/cinematic-ui 用 Flagship 做新品發表頁，加一段 Blender 產品序列
+/cinematic-ui 用 Standard 做物流團隊的訂單管理後台
 ```
 
-預設它會直接「導」：自己做決定、製作、試片，再把成品連同企劃書給你。只有三種情況會停下來問：看不出產品是什麼、需要素材（你的，或你同意它生成）、或是要對外發布。
+開始前會確認 Blender、原生生圖、Runware 備用路線和 Playwright，再依選定檔位製作與試片。
+如果只要看方向或做審查，就不會改檔。會花費額度的生圖和對外發布都需要授權。
+
+可在 skill 根目錄用內附範例試跑。
+
+```bash
+node scripts/tells-check.mjs kit/site-dom.html --mode site --mobile
+node scripts/tells-check.mjs kit/app-shell.html --mode app --mobile
+node scripts/app-screening.mjs kit/app-shell.html --routes "#/,#/items,#/items/3" --theme light,dark --strict
+```
 
 想把做好的網站錄成影片：
 
@@ -147,45 +143,15 @@ node scripts/render-film.mjs ./site --tour 30 --out tour.mp4
 
 ## 內容物
 
-```
-SKILL.md                     導演方法本體
-references/
-  directors.md               選角：約 40 位導演的機制，以及該避開的直覺選擇
-  film-grammar.md            景別、鏡頭、運鏡、光、剪接、色彩、時間 → 網頁機制
-  film-research.md           當場調研任何電影；從描述找候選電影
-  looks.md                   選媒材、素材通告、各媒材的做法
-  grades.md                  選調色；14 種復古與霓虹範例
-  art-direction.md           電影的世界（UI 對照）與海報語法
-  storyboard.md              logline、形式、骨架、分鏡表與範例
-  production-design.md       構圖、字體（拉丁＋CJK）、色彩、材質
-  award-reel.md              Awwwards 與 CSS Design Awards 得獎作的共通點
-  type-motion.md             選文字演出
-  vfx-threejs.md             擬真 3D：光、材質、建模、著色器、效能
-  editing-and-motion.md      捲動時間軸、剪接目錄、觀眾的戲份
-  screening.md               毛片、放映室、無障礙／SEO／效能檢查
-  app-mode.md                儀表板、管理後台、控制台
-kit/                         本身沒有長相的基礎設施，所有效果都從零開始
-  reel.js  reel.css          播放頭：場景、釘住畫格、片段、設計過的剪接
-  looks.js                   非擬真媒材
-  grade.js  grade.html       DOM 網站調色與範例頁
-  type-fx.js  type-fx.html   44 種文字演出與範例頁
-  plane.js                   把即時介面當場景拍的攝影機
-  stage.js  props.js         3D 攝影棚與道具庫
-  app.js  fixtures.js        App 模式：路由、狀態、快捷鍵、種子資料
-  site-dom.html  site.html  app-shell.html   起手用的灰階 animatic
-scripts/
-  screening.mjs              聯絡表＋機械檢查，任何 URL 都能用（--grade：色彩偏移）
-  app-screening.mjs          路由 × 狀態 × 視窗 × 主題，附檢查旗標
-  grade-from-stills.mjs      參考影格 → 色盤、黑白點、色溫、建議 look
-  find-footage.mjs           從開放圖庫找照片、影片與音效
-  copy-check.mjs             指定文案是否全在頁面上（含關閉 JS 時）
-  render-film.mjs            網站導覽 → MP4
-  generate-image.mjs         選用的圖片生成（Runware），需你同意才會用
-```
+| 入口 | 用途 |
+|---|---|
+| [`SKILL.md`](SKILL.md) | 任務分流、設計檢查與各檔位的驗收要求。 |
+| [`references/`](references/) | 官網與 SaaS 設計引擎、Framer 光學工藝、素材製作、反 AI 2.0 和選讀的電影調研。 |
+| [`kit/`](kit/README.md) | DOM 與 3D 官網起手頁、精密 SaaS 後台範例、緩動、影格播放與選用調色。 |
+| [`scripts/blender-rigs/`](scripts/blender-rigs/) | `blender-shoot.py` 使用的四套棚拍配置，可拍產品靜態圖或序列。 |
+| [`scripts/`](scripts/) | 備用生圖、影格打包、官網和後台試片、AI 味檢查、文案比對與 MP4 導覽。 |
 
-## 怎麼測試的
-
-把這個 skill 和一份客戶 brief 交給完全沒有其他上下文的全新代理。它們的摩擦紀錄、另一個模型的獨立審查，以及對其他 skill 的調查，都回饋進了文件與 kit。App 模式用同樣三份 brief 跑了三輪盲測。Kit 與腳本在 headless Chrome 下以 three 0.186、GSAP 3.15、Lenis 1.3 驗證：場景與剪接邏輯、任意順序跳播的畫格可重現、減少動態、鍵盤順序、每一種媒材、逐格算片。
+上方作品集和宣傳片記錄的是 2.x 的製作方式。驗收 v2.11.0 成品時，以專案實際畫面和操作結果為準。
 
 ## 誠實的限制
 

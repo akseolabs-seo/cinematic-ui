@@ -4,14 +4,15 @@
 //
 //   node app-screening.mjs <dir | file.html | url> [--routes "#/,#/items,#/items/42"]
 //                          [--states default,loading,empty,filtered,done,error,denied,huge]
-//                          [--viewports 1440x900,390x844] [--theme light,dark] [--now 2026-10-22T13:12:00Z] [--seed 7]
-//                          [--act file.mjs] [--tabs 40] [--out app-screening] [--headed]
+//                          [--viewports 1440x900,1280x800,390x844] [--theme light,dark] [--now 2026-10-22T13:12:00Z] [--seed 7]
+//                          [--act file.mjs] [--tabs 40] [--out app-screening] [--headed] [--strict]
 //                          [--fold]   shoot the viewport only (1440x900 frames) instead of the full page
 //
 // Markup the checks read: data-region="name" on fixed regions (compared loading vs default: no move, no resize);
 // add data-region-grow to a region whose length depends on the record (it may grow downward, not move or shrink);
 // data-states="default,loading,error,denied,huge" on a view that only reaches some states (a record page has no
-// "filtered" or "done"): state-ignored and blank-state skip the others.
+// "filtered" or "done"): state-ignored and blank-state skip the others. A rendered
+// [data-screening-state="name"] in main can identify an otherwise ambiguous state.
 //
 // Each shot loads <route>?state=…&now=…&seed=…&still=1 and waits for window.__app.ready (pages built on kit/app.js
 // publish it). A page without window.__app is shot as it is, after load + 600 ms, with no extra query and the
@@ -19,7 +20,8 @@
 // <out>/flags.json. Flags per shot: page-error, console-error, request-failed, h-overflow, clipped-text,
 // ellipsis-no-title, proportional-digits, numbers-left, layout-shift (loading vs default), low-contrast, small-target,
 // focus-hidden (--tabs), blank-state (empty / filtered / done / error / denied with no explaining text),
-// state-ignored (a kit app rendered ?state=X exactly like default). Always exits 0: it reports, it does not judge.
+// state-ignored (no visible state change), state-mismatch, readiness-timeout. Unverified readiness
+// fails by default; --strict also fails on critical runtime, accessibility and state flags.
 //
 //   --act file.mjs   export default async ({ page, shoot, go, viewport, theme }) => {}   interaction shots
 //                    e.g. await go('#/items'); await page.keyboard.press('Control+k'); await shoot('palette');
@@ -30,12 +32,15 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs, resolveTarget, loadPlaywright, launch, nextFrame } from './lib.mjs';
 
 const ALL_STATES = 'default,loading,empty,filtered,done,error,denied,huge';
-const args = parseArgs(process.argv.slice(2), { out: 'app-screening', routes: '#/', states: ALL_STATES, viewports: '1440x900,390x844', theme: 'light', now: '2026-10-22T13:12:00Z', seed: '7', tabs: 40 });
-if (!args._[0]) { console.error('usage: node app-screening.mjs <dir|file|url> [--routes "#/,#/items"] [--states ' + ALL_STATES + '] [--viewports 1440x900,390x844] [--theme light,dark] [--act file.mjs] [--tabs 40] [--out app-screening]'); process.exit(1); }
+const DEFAULT_VIEWPORTS = '1440x900,1280x800,390x844';
+const args = parseArgs(process.argv.slice(2), { out: 'app-screening', routes: '#/', states: ALL_STATES, viewports: DEFAULT_VIEWPORTS, theme: 'light', now: '2026-10-22T13:12:00Z', seed: '7', tabs: 40 });
+if (!args._[0]) { console.error('usage: node app-screening.mjs <dir|file|url> [--routes "#/,#/items"] [--states ' + ALL_STATES + '] [--viewports ' + DEFAULT_VIEWPORTS + '] [--theme light,dark] [--act file.mjs] [--tabs 40] [--out app-screening] [--strict]'); process.exit(1); }
 
 const list = (v) => String(v).split(',').map((s) => s.trim()).filter(Boolean);
 const slug = (s) => String(s).replace(/^#?\/?/, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'root';
 const BLANK_STATES = new Set(['empty', 'filtered', 'done', 'error', 'denied']);
+const CRITICAL_FLAGS = new Set(['page-error', 'console-error', 'request-failed', 'h-overflow',
+  'clipped-text', 'low-contrast', 'focus-hidden', 'blank-state', 'state-no-content', 'state-ignored', 'state-mismatch']);
 
 // In-page probes, installed on every navigation. Self-contained: Playwright serialises the function.
 function appProbes() {
@@ -48,6 +53,30 @@ function appProbes() {
   const own = (e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
   const tiny = (r) => r.width <= 2 || r.height <= 2;
   const skip = (e) => !!e.closest('[inert], [hidden]') || !vis(e);
+  const main = () => document.querySelector('main, [role=main]') || document.body;
+  const text = (e) => (e.innerText || '').replace(/\s+/g, ' ').trim();
+
+  function stateSnapshot() {
+    const root = main();
+    const attrs = ['role', 'data-region', 'data-id', 'aria-busy', 'aria-live', 'aria-label',
+      'aria-expanded', 'aria-selected', 'aria-disabled', 'aria-invalid', 'aria-current', 'aria-sort', 'aria-checked', 'aria-pressed'];
+    const selector = 'h1,h2,h3,table,tr,details,dialog,button,input,select,textarea,progress,output,svg,img,canvas,summary,[data-row],[data-screening-state],'
+      + attrs.map((a) => `[${a}]`).join(',');
+    const shown = [root, ...root.querySelectorAll(selector)].filter((e) => !skip(e) && !tiny(e.getBoundingClientRect()));
+    const markers = shown.map((e) => e.getAttribute('data-screening-state')).filter(Boolean);
+    const messages = shown.filter((e) => e.matches('[role=alert], [role=status], [aria-live], [data-screening-state]'))
+      .map((e) => text(e) || e.getAttribute('aria-label')).filter(Boolean);
+    const structure = shown.map((e) => [
+      e.localName, attrs.map((a) => e.getAttribute(a)), e.matches(':disabled'),
+      e.matches('input[type=checkbox],input[type=radio]') ? e.checked : null,
+      e.matches('input,select,textarea,progress,output') ? e.value : null,
+      e.matches('details,dialog') ? e.open : null,
+    ]);
+    const visibleText = shown.includes(root) ? text(root) : '';
+    const hasContent = visibleText.length > 0 || shown.some((e) =>
+      e !== root && !e.closest('[aria-hidden=true]') && e.matches('table,button,input,select,textarea,progress,canvas,img,svg'));
+    return { text: visibleText, hasContent, markers, messages, signature: JSON.stringify([visibleText, markers, structure]) };
+  }
 
   // colour: parse anything the browser understands through a canvas
   const cv = document.createElement('canvas'); cv.width = cv.height = 1;
@@ -56,10 +85,10 @@ function appProbes() {
     if (cc.has(c)) return cc.get(c);
     cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1);
     const d = cx.getImageData(0, 0, 1, 1).data, a = d[3] / 255;
-    const v = a ? [d[0] / a, d[1] / a, d[2] / a, a] : [0, 0, 0, 0]; cc.set(c, v); return v;
+    const v = [d[0], d[1], d[2], a]; cc.set(c, v); return v;
   };
   const over = (f, b) => [0, 1, 2].map((i) => f[i] * f[3] + b[i] * (1 - f[3]));
-  const lum = (c) => { const l = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
+  const lum = (c) => { const l = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   function backdrop(e) {                                                        // composited background behind e, or null when an image/gradient is in the way
     const layers = [];
@@ -85,7 +114,7 @@ function appProbes() {
   window.__appscreen = {
     overflow: () => document.documentElement.scrollWidth - innerWidth,
     height: () => document.documentElement.scrollHeight,
-    text: () => ((document.querySelector('main, [role=main]') || document.body).innerText || '').replace(/\s+/g, ' ').trim(),
+    stateSnapshot,
     states: () => { const e = document.querySelector('[data-states]'); return e ? e.dataset.states.split(/[\s,]+/).filter(Boolean) : null; },
     regions() {
       const seen = {};
@@ -140,7 +169,7 @@ function appProbes() {
       }
       return { prop: [...new Set(prop)], left };
     },
-    // text under 4.5:1 (3:1 from 18px up)
+    // WCAG AA: 18px regular text is not large text.
     contrast() {
       const bad = new Map(); let n = 0;
       const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), seen = new Map();
@@ -155,7 +184,8 @@ function appProbes() {
             if (b) {
               const fg = rgba(cs.color).slice(); fg[3] *= opacity(e);
               const f = over(fg, b.concat(1)), cr = ratio(f, b);
-              res = { cr, min: size >= 18 ? 3 : 4.5, text: `${rgb(f)} on ${rgb(b)}` };
+              const large = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700);
+              res = { cr, min: large ? 3 : 4.5, text: `${rgb(f)} on ${rgb(b)}` };
             }
           }
           seen.set(e, res);
@@ -163,7 +193,7 @@ function appProbes() {
         const res = seen.get(e);
         if (res && res.cr < res.min) {
           n++;
-          const k = res.text; if (!bad.has(k)) bad.set(k, { count: 0, sample: `${sel(t.parentElement)} "${t.textContent.trim().slice(0, 24)}" ${res.cr.toFixed(2)}:1 (${res.text})` });
+          const k = res.text; if (!bad.has(k)) bad.set(k, { count: 0, sample: `${sel(t.parentElement)} "${t.textContent.trim().slice(0, 24)}" ${res.cr.toFixed(2)}:1 < ${res.min}:1 (${res.text})` });
           bad.get(k).count++;
         }
       }
@@ -228,8 +258,43 @@ const buildUrl = (route, extra) => {
   return u.href;
 };
 
-const shots = [], regionsBy = new Map(), mainText = new Map(), declared = new Map();
-const summary = {};
+async function waitForApp(page) {
+  return page.evaluate(async () => {
+    const app = window.__app;
+    const ready = typeof app?.whenIdle === 'function' ? () => app.whenIdle() : () => app?.ready;
+    let timer;
+    try {
+      const pending = ready();
+      if (typeof pending?.then !== 'function') return { type: 'readiness-error', detail: 'window.__app has no readiness promise' };
+      const timeout = new Promise((resolve) => {
+        timer = setTimeout(() => resolve({ type: 'readiness-timeout', detail: 'window.__app was not ready after 8000 ms' }), 8000);
+      });
+      return await Promise.race([Promise.resolve(pending).then(() => null), timeout]);
+    } catch (error) {
+      return { type: 'readiness-error', detail: String(error) };
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+}
+
+function verifyState(state, actual, baseline, declared) {
+  if (declared && !declared.includes(state)) return [];
+  if (!actual.hasContent) return [{ type: 'state-no-content', detail: `${state}: no visible text or working elements in main` }];
+  if (actual.markers.length && !actual.markers.includes(state)) {
+    return [{ type: 'state-mismatch', detail: `expected ${state}; main displays state marker(s): ${actual.markers.join(', ')}` }];
+  }
+  const flags = [];
+  if (BLANK_STATES.has(state) && actual.text.length < 40 && !actual.messages.length) {
+    flags.push({ type: 'blank-state', detail: `${state}: only ${actual.text.length} characters and no visible state message in main` });
+  }
+  if (state !== 'default' && baseline?.signature === actual.signature) {
+    flags.push({ type: 'state-ignored', detail: `?state=${state} shows the same text, semantic elements and control states as default` });
+  }
+  return flags;
+}
+
+const shots = [], runIssues = [];
 let isKit = false;
 
 try {
@@ -242,7 +307,7 @@ try {
     await ctx0.close();
     if (!isKit) {
       console.log('no window.__app: this is not a kit app. Shooting the default state only, without ?state / ?now / ?seed / ?still.');
-      states = states.includes('default') ? ['default'] : states.slice(0, 1);
+      states = ['default'];
     }
   }
   const act = args.act ? (await import(pathToFileURL(path.resolve(String(args.act))).href)).default : null;
@@ -251,7 +316,7 @@ try {
     const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, isMobile: vp.width < 700, hasTouch: vp.width < 700 });
     await context.addInitScript(appProbes);
     const page = await context.newPage();
-    let issues = [];
+    let issues = [], currentReadiness;
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) issues.push({ type: 'console-error', detail: m.text().slice(0, 240) }); });
     page.on('pageerror', (e) => issues.push({ type: 'page-error', detail: String(e.message).slice(0, 240) }));
     page.on('requestfailed', (r) => { if (!/ERR_ABORTED/.test(r.failure()?.errorText || '')) issues.push({ type: 'request-failed', detail: `${r.url().slice(0, 140)} ${r.failure()?.errorText}` }); });
@@ -260,16 +325,18 @@ try {
     async function load(route, state, theme) {
       await page.emulateMedia({ colorScheme: theme });
       await page.goto('about:blank');
+      issues = [];
       await page.goto(buildUrl(route, isKit ? { state, now: args.now, seed: args.seed, still: '1' } : {}), { waitUntil: 'load', timeout: 60000 });
-      if (isKit) {
-        await page.evaluate(() => Promise.race([window.__app?.whenIdle?.() ?? window.__app?.ready, new Promise((r) => setTimeout(r, 8000))]));
-      } else await page.waitForTimeout(600);
+      currentReadiness = isKit ? await waitForApp(page) : null;
+      if (currentReadiness) return currentReadiness;
+      if (!isKit) await page.waitForTimeout(600);
       await page.evaluate(() => document.fonts?.ready);
       await nextFrame(page);
+      return null;
     }
 
     // run every probe on the loaded page; returns flags [{ type, detail }]
-    async function probe(state, extra = {}) {
+    async function probe() {
       const flags = issues.splice(0);
       const S = (fn) => page.evaluate(`window.__appscreen.${fn}`);
       const ov = await S('overflow()');
@@ -285,11 +352,6 @@ try {
       if (k.count) flags.push({ type: 'low-contrast', detail: `${k.count} text runs; ${k.samples.join('; ')}` });
       const t = await S('targets()');
       if (t.length) flags.push({ type: 'small-target', detail: `${t.length}, e.g. ${t.slice(0, 2).join('; ')}` });
-      const own = await S('states()');
-      if (BLANK_STATES.has(state) && !(own && !own.includes(state))) {
-        const text = await S('text()');
-        if (text.length < 40) flags.push({ type: 'blank-state', detail: `${state}: only ${text.length} characters of text in the main area` });
-      }
       return flags;
     }
 
@@ -297,22 +359,34 @@ try {
       for (const route of routes) {
         const rs = slug(route), dir = path.join(out, 'shots', rs);
         fs.mkdirSync(dir, { recursive: true });
-        const group = `${route}|${vp.name}|${theme}`, byState = {};
+        const byState = {}, snapshots = new Map(), regions = new Map();
+        let declared;
+        if (isKit && !states.includes('default')) {
+          const readiness = await load(route, 'default', theme);
+          if (readiness) runIssues.push({ ...readiness, route, state: 'default reference', viewport: vp.name, theme });
+          else {
+            snapshots.set('default', await page.evaluate('window.__appscreen.stateSnapshot()'));
+            declared = await page.evaluate('window.__appscreen.states()');
+          }
+        }
         for (const state of states) {
-          await load(route, state, theme);
+          const readiness = await load(route, state, theme);
           const file = `${state}-${vp.name}-${theme}.png`;
           const h = await page.evaluate('window.__appscreen.height()');
           await page.screenshot(args.fold ? { path: path.join(dir, file) } : { path: path.join(dir, file), fullPage: true, clip: { x: 0, y: 0, width: vp.width, height: Math.min(Math.max(h, vp.height), 2400) } });
-          const flags = await probe(state);
-          const shot = { file: path.relative(out, path.join(dir, file)).replace(/\\/g, '/'), route, slug: rs, state, viewport: vp.name, theme, flags };
+          const flags = readiness ? [readiness, ...issues.splice(0)] : await probe();
+          const shot = { file: path.relative(out, path.join(dir, file)).replace(/\\/g, '/'), route, slug: rs, state, viewport: vp.name, theme,
+            status: readiness ? 'UNVERIFIED' : 'MEASURED', flags };
           byState[state] = shot;
           shots.push(shot);
-          regionsBy.set(`${group}|${state}`, await page.evaluate('window.__appscreen.regions()'));
-          mainText.set(`${group}|${state}`, await page.evaluate('window.__appscreen.text()'));
-          if (state === 'default') declared.set(group, await page.evaluate('window.__appscreen.states()'));
+          if (!readiness && isKit) {
+            regions.set(state, await page.evaluate('window.__appscreen.regions()'));
+            snapshots.set(state, await page.evaluate('window.__appscreen.stateSnapshot()'));
+            if (state === 'default') declared = await page.evaluate('window.__appscreen.states()');
+          }
         }
         // loading vs default: nothing may move when the data lands
-        const L = regionsBy.get(`${group}|loading`), D = regionsBy.get(`${group}|default`);
+        const L = regions.get('loading'), D = regions.get('default');
         if (L && D && byState.default) {
           for (const d of D) {
             const l = L.find((x) => x.name === d.name);
@@ -321,14 +395,17 @@ try {
           }
           for (const l of L) if (!D.find((x) => x.name === l.name)) byState.default.flags.push({ type: 'layout-shift', detail: `[${l.name}] exists in loading but not in default` });
         }
-        if (isKit && byState.default) {
-          const dt = mainText.get(`${group}|default`);
-          const own = declared.get(group);
-          for (const [st, sh] of Object.entries(byState)) if (st !== 'default' && !(own && !own.includes(st)) && mainText.get(`${group}|${st}`) === dt) sh.flags.push({ type: 'state-ignored', detail: `?state=${st} rendered the same text as default: this view does not handle it` });
+        for (const [state, shot] of Object.entries(byState)) {
+          if (snapshots.has(state)) shot.flags.push(...verifyState(state, snapshots.get(state), snapshots.get('default'), declared));
         }
         // Tab through the default state (first theme only)
-        if (Number(args.tabs) > 0 && byState.default && theme === themes[0]) {
-          await load(route, 'default', theme);
+        if (Number(args.tabs) > 0 && byState.default?.status === 'MEASURED' && theme === themes[0]) {
+          const readiness = await load(route, 'default', theme);
+          if (readiness) {
+            byState.default.status = 'UNVERIFIED';
+            byState.default.flags.push(readiness, ...issues.splice(0));
+            continue;
+          }
           await page.evaluate(() => { document.activeElement?.blur?.(); scrollTo(0, 0); });
           const found = []; let first = null;
           for (let i = 0; i < Number(args.tabs); i++) {
@@ -350,13 +427,18 @@ try {
         const dir = path.join(out, 'shots', '_act');
         fs.mkdirSync(dir, { recursive: true });
         let i = 0;
-        const go = async (route, { state = 'default' } = {}) => { await load(route.startsWith('#') ? route : '#' + route, state, theme); };
+        const go = async (route, { state = 'default' } = {}) => {
+          const readiness = await load(route.startsWith('#') ? route : '#' + route, state, theme);
+          if (readiness) runIssues.push({ ...readiness, route, state, viewport: vp.name, theme });
+        };
         const shoot = async (label) => {
-          await page.evaluate(() => document.fonts?.ready); await nextFrame(page);
+          const readiness = currentReadiness;
+          if (!readiness) { await page.evaluate(() => document.fonts?.ready); await nextFrame(page); }
           const file = `${vp.name}-${theme}-${String(++i).padStart(2, '0')}-${String(label).replace(/[^a-z0-9.-]+/gi, '_')}.png`;
           await page.screenshot({ path: path.join(dir, file) });
-          const flags = await probe('act');
-          shots.push({ file: `shots/_act/${file}`, route: '(act)', slug: '_act', state: String(label), viewport: vp.name, theme, flags });
+          const flags = readiness ? [readiness, ...issues.splice(0)] : await probe();
+          shots.push({ file: `shots/_act/${file}`, route: '(act)', slug: '_act', state: String(label), viewport: vp.name, theme,
+            status: readiness ? 'UNVERIFIED' : 'MEASURED', flags });
         };
         issues.splice(0);
         await act({ page, shoot, go, viewport: vp.name, theme });
@@ -372,7 +454,7 @@ try {
   for (const [rs, list0] of sheets) {
     const cols = [...new Set(list0.map((s) => `${s.viewport} ${s.theme}`))], rows = [...new Set(list0.map((s) => s.state))], act = rs === '_act';
     const w = (c) => Math.max(200, Math.round((420 * parseInt(c)) / 1440));
-    const cell = (s) => s ? `<figure><img src="${s.file}" loading="eager"><figcaption>${s.flags.length ? `<b>${s.flags.length} flag${s.flags.length > 1 ? 's' : ''}</b>: ${[...new Set(s.flags.map((f) => f.type))].join(', ')}` : 'clean'}</figcaption></figure>` : '';
+    const cell = (s) => s ? `<figure><img src="${s.file}" loading="eager"><figcaption>${s.status === 'UNVERIFIED' ? '<b>UNVERIFIED</b> · ' : ''}${s.flags.length ? `<b>${s.flags.length} flag${s.flags.length > 1 ? 's' : ''}</b>: ${[...new Set(s.flags.map((f) => f.type))].join(', ')}` : 'clean'}</figcaption></figure>` : '';
     const html = `<!doctype html><meta charset="utf-8"><style>
       body{margin:0;padding:12px;background:#111;color:#ddd;font:11px/1.35 ui-monospace,Consolas,monospace}
       table{border-collapse:separate;border-spacing:12px}th{text-align:left;font-weight:400;color:#999;vertical-align:top}td{vertical-align:top}
@@ -394,7 +476,10 @@ try {
 // ---- report ------------------------------------------------------------------------------------------------
 const byType = {};
 for (const s of shots) for (const f of s.flags) { byType[f.type] ||= { instances: 0, shots: new Set() }; byType[f.type].instances++; byType[f.type].shots.add(s.file); }
-fs.writeFileSync(path.join(out, 'flags.json'), JSON.stringify({ target: String(args._[0]), at: new Date().toISOString(), kit: isKit, now: args.now, seed: args.seed, shots, summary: Object.fromEntries(Object.entries(byType).map(([k, v]) => [k, { instances: v.instances, shots: v.shots.size }])) }, null, 2));
+const unverified = runIssues.length > 0 || shots.some((s) => s.status === 'UNVERIFIED');
+const strictFailure = args.strict && shots.some((s) => s.flags.some((f) => CRITICAL_FLAGS.has(f.type)));
+const status = unverified ? 'UNVERIFIED' : strictFailure ? 'FAILED' : 'MEASURED';
+fs.writeFileSync(path.join(out, 'flags.json'), JSON.stringify({ target: String(args._[0]), at: new Date().toISOString(), status, kit: isKit, now: args.now, seed: args.seed, runIssues, shots, summary: Object.fromEntries(Object.entries(byType).map(([k, v]) => [k, { instances: v.instances, shots: v.shots.size }])) }, null, 2));
 
 // a flag repeated across viewports and themes prints once
 const lines = new Map();
@@ -409,7 +494,12 @@ for (const { f, s, where } of lines.values()) { if (n++ >= 60) break; console.lo
 if (lines.size > 60) console.log(`…and ${lines.size - 60} more (flags.json)`);
 console.log(`\n${'flag'.padEnd(22)}${'shots'.padStart(6)}${'instances'.padStart(11)}`);
 for (const [k, v] of Object.entries(byType).sort((a, b) => b[1].shots.size - a[1].shots.size)) console.log(`${k.padEnd(22)}${String(v.shots.size).padStart(6)}${String(v.instances).padStart(11)}`);
-if (!Object.keys(byType).length) console.log('no mechanical flags (this says nothing yet about whether it is good: look at the sheets)');
+for (const issue of runIssues) console.log(`! ${issue.type} ${issue.route} [${issue.state}] ${issue.detail} (${issue.viewport} ${issue.theme})`);
+if (!Object.keys(byType).length && !runIssues.length) console.log('no mechanical flags (this says nothing yet about whether it is good: look at the sheets)');
 console.log(`\n${shots.length} shots, ${shots.filter((s) => s.flags.length).length} with flags → ${out}`);
 console.log(`contact sheets: ${[...new Set(shots.map((s) => s.slug))].map((s) => path.join(out, (s === '_act' ? '_act' : s) + '.png')).join('  ')}`);
 console.log(`flags → ${path.join(out, 'flags.json')}`);
+if (unverified || strictFailure) {
+  console.error(`${status}: ${unverified ? 'at least one readiness check did not complete' : 'critical screening flags (--strict)'}`);
+  process.exitCode = 1;
+}

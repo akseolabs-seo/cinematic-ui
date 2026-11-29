@@ -159,6 +159,8 @@ backdrop colour so DOM and canvas are one space.
 - **Real models.** If the product exists as CAD or glTF, use it (`GLTFLoader`, Draco / Meshopt
   compressed, self-hosted) and relight it with your studio. Do not model a real, recognisable product
   approximately; a wrong silhouette is worse than a photograph.
+  Models built in Blender, and the pre-rendered alternative (stills or scrubbed frames, no GPU cost),
+  are covered in `art-department.md`: use the live stage only when the visitor must move the object.
 
 ### Materials — `MeshPhysicalMaterial`
 

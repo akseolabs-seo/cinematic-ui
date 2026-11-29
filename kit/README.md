@@ -11,6 +11,8 @@ when the kit changes: copies go stale (eight demos carried a `type-fx.js` withou
 | `looks.js` | The lab: media other than photoreal — ink, sketch, pixel, halftone, CRT looks; cel materials; liquid and gradient plates; 2.5D image planes; line boil for DOM | three, `stage.js` (except `boil`) |
 | `stage.js` | The sound stage: Three.js HDR pipeline, studio light, camera rig, grade | three |
 | `grade.js` | The grade for DOM sites: the same `look` as `stage.look`, plus halation, bloom, grain, leak and weave, on photographs, video and canvases. Type stays unfiltered | nothing |
+| `sequence.js` | The frame sequence: a pre-rendered shot (Blender, drawn cycle, photographed turn) played by the playhead; `p` 0–1 picks the frame, DPR-aware canvas or `<img>`, reduced-motion still | nothing (frames from `scripts/pack-frames.mjs`) |
+| `ease.js` | Curves by job: named cubic-bezier eases (`inShot`, `intoCut`, `outOfCut`, `travel`, `arrive`, `settle`, `roll`, `fold`, `leave`) for GSAP and CSS, a deterministic spring | nothing (GSAP to register) |
 | `grade.html` | Its gallery: the look book's films side by side, `?look=r3&t=2.5&bare=1` renders one frozen frame | `grade.js` |
 | `props.js` | The prop shop: backdrop, procedural maps, lathe, PBR material starting points, dust | three, `stage.js` |
 | `plane.js` | The UI plane camera: a live DOM interface shot like a set — oblique close-ups, presets from extreme macro to wide, depth of field and rack focus by masked backdrop-filter, a shot audit, UI performance recipes | GSAP (for `shot`, `appear`), nothing else |
@@ -217,6 +219,50 @@ above 0. Reduced motion caps grain at 0.02 and freezes it, stops weave and leak,
 page on its own clock, call `grade.render(t)` every frame. Limits: every SVG step clamps to 0–1, so
 crushed blacks with contrast above 1 come out slightly lifted; exposure is a display gain, not HDR; bloom and
 halation are tuned by eye and do not equal the stage's numbers; aberration is a uniform offset, not radial.
+
+## Pre-rendered frames — `sequence.js`
+
+A lead built in Blender (or drawn, or photographed as a turn) rendered once and played by scroll. Pack the frames
+with `scripts/pack-frames.mjs` (see `references/art-department.md`), then:
+
+```js
+import { createSequence } from './sequence.js';
+const door = createSequence(document.querySelector('#door'), { manifest: 'assets/frames/door/manifest.json', fit: 'contain' });
+await door.ready;
+reel.scene('doors', ({ main }) => main.fromTo(door, { p: 0 }, { p: 1, ease: 'power2.inOut' }, 0.1));
+```
+
+| API | |
+|---|---|
+| `createSequence(canvasOrImg, { manifest, frames, fit, still, maxWidth, dpr, reducedMotion })` | `manifest`: URL or object from `pack-frames.mjs`. `frames`: `{ count, url: (i) => … }` or an array of URLs. `fit`: `'contain'` (default) or `'cover'`. `still`: money-frame number (1-based; default the manifest's poster frame). `maxWidth`: cap the size set that is loaded (e.g. 640 on touch screens) |
+| `seq.p`, `seq.frame` | Tweenable: position 0–1, or frame index 0 … count − 1. Setting either draws, so a reel tween, `reel.seek()` or a screening pass shows the same frame for the same `p` |
+| `seq.ready`, `seq.first` | Promises: every frame decoded / the still decoded. Until a frame has loaded the nearest loaded one is drawn |
+| `seq.count`, `seq.drawn`, `seq.draw()`, `seq.destroy()` | Frame count; the frame on screen; repaint after your own CSS size change; tear down. Instances are listed on `window.__sequences` |
+
+Rules: no clock, no rAF; the canvas redraws on `p` and on size changes only. Under reduced motion `p` is ignored
+and the still is drawn. Sets are chosen by element width times DPR, smallest that covers it. `grade.js` grades a
+`<canvas>` like any other picture. Leave room in the frame for a contact shadow, and give the element a CSS size.
+
+## Curves by job — `ease.js`
+
+```js
+import { registerEases, EASE_CSS, spring } from './ease.js';
+registerEases(gsap);                                                      // once, before any scene is authored
+tl.to('.panel', { xPercent: 0, duration: 0.7, ease: 'outOfCut' }, 2.4);   // a beat that plays on a clock
+el.style.transition = `transform 0.4s ${EASE_CSS.settle}`;                // the same curves for plain CSS
+```
+
+| Name | Job |
+|---|---|
+| `inShot` | A move inside a shot: push-in, pan, long drift (1.4–2.7 s) |
+| `intoCut` / `outOfCut` | The two halves of a cut: accelerate into it, arrive at speed and settle (0.4–0.9 s / 0.6–0.8 s) |
+| `travel`, `arrive` | One object crossing the frame or a camera push; an arrival from nowhere, no bounce |
+| `settle`, `fold` | UI settle: toggles, highlights, menus; height, fold, drawer (0.25–0.6 s) |
+| `roll`, `leave` | Rolling text and digits; an exit, shorter than its entrance (~0.24 s) |
+
+Also: `EASE` (the same curves as functions), `bezier()`, `spring({ zeta, omega, duration })` with `SPRING.grow` and `SPRING.settle` (registered as `springGrow`, `springSettle`), and `linearCss(fn)` for a spring as a CSS `linear()` easing.
+
+Rule: scrubbed clips keep `ease: 'none'`, because the visitor's hand is the ease. The named curves are for motion that plays on a clock: the intro, entry-played beats, click-driven cuts, hover. Choosing a curve by job: `references/editing-and-motion.md`, "Curves by job".
 
 ## Type motion — `type-fx.js`
 
